@@ -1,35 +1,35 @@
-import type { ButtonHTMLAttributes } from 'react'
-import { cn } from '../../utils/cn'
+import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import { buttonClasses, type ButtonStyleOptions } from './buttonStyles'
+import { Spinner } from './Spinner'
 
-type Variant = 'primary' | 'secondary' | 'ghost'
-
-interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: Variant
-}
-
-const variants: Record<Variant, string> = {
-  primary: 'bg-primary text-white hover:bg-primary-hover',
-  secondary: 'border border-border bg-surface text-ink hover:bg-slate-100',
-  ghost: 'text-muted hover:bg-slate-100 hover:text-ink',
+interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>, Omit<ButtonStyleOptions, 'className'> {
+  /** Shows a spinner, disables the button and announces the busy state. */
+  loading?: boolean
+  leftIcon?: ReactNode
 }
 
 export function Button({
-  variant = 'primary',
+  variant,
+  size,
+  fullWidth,
+  loading = false,
+  leftIcon,
   className,
   type = 'button',
+  disabled,
+  children,
   ...props
 }: ButtonProps) {
   return (
     <button
       type={type}
-      className={cn(
-        'inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-medium transition-colors',
-        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
-        'disabled:cursor-not-allowed disabled:opacity-50',
-        variants[variant],
-        className,
-      )}
+      className={buttonClasses({ variant, size, fullWidth, className })}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
       {...props}
-    />
+    >
+      {loading ? <Spinner className="size-4" /> : leftIcon}
+      {children}
+    </button>
   )
 }

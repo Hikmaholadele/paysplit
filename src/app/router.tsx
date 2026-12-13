@@ -27,6 +27,15 @@ export const router = createBrowserRouter([
           { path: 'destinations', element: <PlaceholderPage title="Destinations" plannedFor="Tasks 7 and 8 (Wallets and Beneficiaries)" /> },
           { path: 'split-rules', element: <PlaceholderPage title="Split Rules" plannedFor="Task 9 (Split Rules)" /> },
           { path: 'settings', element: <PlaceholderPage title="Profile & Settings" plannedFor="Task 11 (Settings and Notifications)" /> },
+          // Development-only component gallery; removed from production builds.
+          ...(import.meta.env.DEV
+            ? [
+                {
+                  path: 'design-system',
+                  lazy: () => import('./DesignSystemPage').then((m) => ({ Component: m.DesignSystemPage })),
+                },
+              ]
+            : []),
           { path: '*', element: <NotFoundPage /> },
         ],
       },
