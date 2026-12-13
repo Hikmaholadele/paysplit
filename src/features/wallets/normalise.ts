@@ -1,4 +1,5 @@
-import { asNumber, isObject, pickArray, pickNumber, pickString, unwrapData } from '../../utils/json'
+import { isObject, pickArray, pickNumber, pickString, unwrapData } from '../../utils/json'
+import { toPage } from '../../utils/pagination'
 import { colourLabel, swatch } from './colours'
 import type { AccentOption, Category, LinkedRule, Page, Wallet, WalletTransaction, WalletTxDirection } from './types'
 
@@ -35,7 +36,8 @@ export function parseAccentOptions(body: unknown): AccentOption[] {
   })
 }
 
-function readRule(source: unknown): LinkedRule | null {
+/** The split rule linked to a wallet or beneficiary (linkedRule | rule | splitRule). */
+export function parseLinkedRule(source: unknown): LinkedRule | null {
   const raw = [source && isObject(source) ? source.linkedRule : null, isObject(source) ? source.rule : null, isObject(source) ? source.splitRule : null].find(isObject)
   if (!raw) return null
   return {
@@ -68,7 +70,7 @@ export function parseWallet(body: unknown): Wallet | null {
     progress: apiProgress ?? (targetAmount && targetAmount > 0 ? Math.min(100, (balance / targetAmount) * 100) : null),
     totalAllocated: pickNumber(w, ['totalAllocated', 'allocatedTotal', 'totals.allocated']),
     totalMovedBack: pickNumber(w, ['totalMovedBack', 'movedBackTotal', 'totalMoved', 'totals.movedBack']),
-    rule: readRule(w),
+    rule: parseLinkedRule(w),
     createdAt: pickString(w, ['createdAt']),
     updatedAt: pickString(w, ['updatedAt', 'lastModified', 'modifiedAt']),
   }
@@ -114,10 +116,5 @@ export function parseWalletTransactions(body: unknown, page: number, limit: numb
       },
     ]
   })
-  const meta = isObject(data) ? (data.meta ?? data.pagination ?? data) : {}
-  const total = asNumber(isObject(meta) ? (meta.total ?? meta.totalItems ?? meta.count) : null)
-  const totalPages = asNumber(isObject(meta) ? (meta.totalPages ?? meta.pages) : null)
-  const explicitNext = isObject(meta) && typeof meta.hasNext === 'boolean' ? meta.hasNext : isObject(meta) && typeof meta.hasNextPage === 'boolean' ? meta.hasNextPage : null
-  const hasNext = explicitNext ?? (totalPages !== null ? page < totalPages : total !== null ? page * limit < total : items.length === limit)
-  return { items, page, hasNext, total }
+  return toPage(data, items, page, limit)
 }

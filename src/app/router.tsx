@@ -10,6 +10,7 @@ import { VerifyEmailPage } from '../features/auth/pages/VerifyEmailPage'
 import { WelcomePage } from '../features/auth/pages/WelcomePage'
 import { DashboardPage } from '../features/dashboard/pages/DashboardPage'
 import { DestinationsPage } from '../features/wallets/pages/DestinationsPage'
+import { BeneficiaryDetailPage } from '../features/beneficiaries/pages/BeneficiaryDetailPage'
 import { WalletDetailPage } from '../features/wallets/pages/WalletDetailPage'
 import { OnboardingPage } from '../features/onboarding/pages/OnboardingPage'
 import { AppLayout } from '../layouts/AppLayout'
@@ -62,6 +63,7 @@ export const router = createBrowserRouter([
               { path: 'transactions', element: <PlaceholderPage title="Transactions" plannedFor="Task 10 (Transactions)" /> },
               { path: 'destinations', element: <DestinationsPage /> },
               { path: 'destinations/wallets/:id', element: <WalletDetailPage /> },
+              { path: 'destinations/beneficiaries/:id', element: <BeneficiaryDetailPage /> },
               { path: 'split-rules', element: <PlaceholderPage title="Split Rules" plannedFor="Task 9 (Split Rules)" /> },
               { path: 'settings', element: <PlaceholderPage title="Profile & Settings" plannedFor="Task 11 (Settings and Notifications)" /> },
               // Development-only component gallery; removed from production builds.

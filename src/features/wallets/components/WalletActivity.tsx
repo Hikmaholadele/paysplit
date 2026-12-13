@@ -1,14 +1,14 @@
-import { ArrowDownLeft, ArrowUpRight, Receipt } from 'lucide-react'
+import { Receipt } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { StatusBadge } from '../../../components/ui/Badge'
-import { Button } from '../../../components/ui/Button'
 import { Section } from '../../../components/ui/Card'
+import { DirectionIcon, SignedAmount } from '../../../components/ui/Direction'
 import { DataTable, type Column } from '../../../components/ui/DataTable'
+import { Pagination } from '../../../components/ui/Pagination'
 import { EmptyState, ErrorState, Skeleton } from '../../../components/ui/States'
 import { Tabs } from '../../../components/ui/Tabs'
 import { useResource } from '../../../hooks/useResource'
 import { cn } from '../../../utils/cn'
-import { formatNaira } from '../../../utils/money'
 import { formatDateTime } from '../../dashboard/dates'
 import { humanise } from '../../dashboard/format'
 import { PAGE_SIZE } from '../api'
@@ -34,27 +34,6 @@ function directionLabel(tx: WalletTransaction): string {
   return tx.direction === 'in' ? 'Money in' : tx.direction === 'out' ? 'Money out' : 'Not specified'
 }
 
-function SignedAmount({ tx }: { tx: WalletTransaction }) {
-  if (tx.direction === 'unknown') return <span className="whitespace-nowrap tabular-nums">{formatNaira(tx.amount)}</span>
-  const incoming = tx.direction === 'in'
-  return (
-    <span className={cn('whitespace-nowrap font-medium tabular-nums', incoming ? 'text-positive' : 'text-coral')}>
-      <span aria-hidden="true">{incoming ? '+' : '−'}</span>
-      <span className="sr-only">{incoming ? 'Money in ' : 'Money out '}</span>
-      {formatNaira(tx.amount)}
-    </span>
-  )
-}
-
-function DirectionIcon({ tx }: { tx: WalletTransaction }) {
-  const incoming = tx.direction === 'in'
-  return (
-    <span aria-hidden="true" className={cn('grid size-9 shrink-0 place-items-center rounded-full', incoming ? 'bg-success-soft text-positive' : 'bg-danger-soft text-coral')}>
-      {incoming ? <ArrowDownLeft className="size-4" /> : <ArrowUpRight className="size-4" />}
-    </span>
-  )
-}
-
 /** Paged wallet activity with filter tabs. Money in = allocated to a wallet; money out = moved back to salary. */
 export function WalletActivity<F extends string>({ title, description, filters, load, showWallet, emptyText }: Props<F>) {
   const [filter, setFilter] = useState<F>(filters[0].value)
@@ -68,7 +47,7 @@ export function WalletActivity<F extends string>({ title, description, filters, 
       header: 'Description',
       render: (tx) => (
         <span className="flex items-center gap-3">
-          <DirectionIcon tx={tx} />
+          <DirectionIcon direction={tx.direction} />
           <span className="min-w-0">
             <span className="block truncate font-medium">{tx.description}</span>
             <span className="block text-xs text-muted">{directionLabel(tx)}</span>
@@ -80,7 +59,7 @@ export function WalletActivity<F extends string>({ title, description, filters, 
     { key: 'type', header: 'Type', render: (tx) => (tx.type ? humanise(tx.type) : '—') },
     { key: 'date', header: 'Date', render: (tx) => (tx.date ? formatDateTime(tx.date) : '—') },
     { key: 'status', header: 'Status', render: (tx) => (tx.status ? <StatusBadge status={tx.status} /> : '—') },
-    { key: 'amount', header: 'Amount', align: 'right', render: (tx) => <SignedAmount tx={tx} /> },
+    { key: 'amount', header: 'Amount', align: 'right', render: (tx) => <SignedAmount amount={tx.amount} direction={tx.direction} /> },
   ]
 
   return (
@@ -119,7 +98,7 @@ export function WalletActivity<F extends string>({ title, description, filters, 
             getRowKey={(tx) => tx.id}
             renderMobileRow={(tx) => (
               <div className="flex items-center gap-3">
-                <DirectionIcon tx={tx} />
+                <DirectionIcon direction={tx.direction} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium text-ink">{tx.description}</p>
                   <p className="truncate text-xs text-muted">
@@ -127,26 +106,13 @@ export function WalletActivity<F extends string>({ title, description, filters, 
                   </p>
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">
-                  <SignedAmount tx={tx} />
+                  <SignedAmount amount={tx.amount} direction={tx.direction} />
                   {tx.status && <StatusBadge status={tx.status} />}
                 </div>
               </div>
             )}
           />
-          {(page > 1 || data.hasNext) && (
-            <nav aria-label={`${title} pages`} className="flex items-center justify-between gap-3 text-sm">
-              <Button variant="secondary" size="sm" disabled={page === 1 || loading} onClick={() => setPage((p) => p - 1)}>
-                Previous
-              </Button>
-              <span className="text-muted" aria-live="polite">
-                Page {page}
-                {data.total !== null ? ` of ${Math.max(1, Math.ceil(data.total / PAGE_SIZE))}` : ''}
-              </span>
-              <Button variant="secondary" size="sm" disabled={!data.hasNext || loading} onClick={() => setPage((p) => p + 1)}>
-                Next
-              </Button>
-            </nav>
-          )}
+          <Pagination label={`${title} pages`} page={page} hasNext={data.hasNext} total={data.total} pageSize={PAGE_SIZE} loading={loading} onChange={setPage} />
         </div>
       ) : null}
     </Section>

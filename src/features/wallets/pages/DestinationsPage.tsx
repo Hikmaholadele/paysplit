@@ -1,6 +1,6 @@
-import { Plus, Users, WalletCards } from 'lucide-react'
+import { Plus, UserPlus, WalletCards } from 'lucide-react'
 import { useState } from 'react'
-import { useLocation, useNavigate } from 'react-router'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { PageHeader } from '../../../components/PageHeader'
 import { Button } from '../../../components/ui/Button'
 import { Card } from '../../../components/ui/Card'
@@ -14,6 +14,8 @@ import { WalletActivity } from '../components/WalletActivity'
 import { WalletCard } from '../components/WalletCard'
 import { WalletFormModal } from '../components/WalletFormModal'
 import { useWalletOptions } from '../useWalletOptions'
+import { AddBeneficiaryModal } from '../../beneficiaries/components/AddBeneficiaryModal'
+import { BeneficiaryList } from '../../beneficiaries/components/BeneficiaryList'
 
 const loadWallets = () => walletsApi.list()
 const loadActivity = (page: number, direction: ActivityDirection) => walletsApi.activity(page, direction)
@@ -21,8 +23,8 @@ const loadActivity = (page: number, direction: ActivityDirection) => walletsApi.
 type DestinationTab = 'wallets' | 'beneficiaries'
 
 /**
- * Destinations: wallets (Task 7) and beneficiaries (Task 8). Lists wallets
- * (GET /wallets), creates them, and shows activity across all wallets.
+ * Destinations: wallets (Task 7) and beneficiaries (Task 8). The tab lives
+ * in the URL (?tab=beneficiaries) so links and Back return to it.
  */
 export function DestinationsPage() {
   useDocumentTitle('Destinations')
@@ -30,8 +32,15 @@ export function DestinationsPage() {
   const navigate = useNavigate()
   const wallets = useResource(loadWallets)
   const { categories, colourOptions } = useWalletOptions()
-  const [tab, setTab] = useState<DestinationTab>('wallets')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const tab: DestinationTab = searchParams.get('tab') === 'beneficiaries' ? 'beneficiaries' : 'wallets'
+  const setTab = (next: DestinationTab) => {
+    setNotice(undefined)
+    setSearchParams(next === 'wallets' ? {} : { tab: next }, { replace: true })
+  }
   const [creating, setCreating] = useState(false)
+  const [addingBeneficiary, setAddingBeneficiary] = useState(false)
+  const [beneficiaryKey, setBeneficiaryKey] = useState(0)
   const [notice, setNotice] = useState<string | undefined>(() => (location.state as { notice?: string } | null)?.notice)
   const [activityKey, setActivityKey] = useState(0)
 
@@ -43,9 +52,13 @@ export function DestinationsPage() {
         title="Destinations"
         description="Where your salary goes: savings wallets and beneficiaries."
         actions={
-          tab === 'wallets' && (
+          tab === 'wallets' ? (
             <Button leftIcon={<Plus className="size-4" aria-hidden="true" />} onClick={() => setCreating(true)}>
               Create wallet
+            </Button>
+          ) : (
+            <Button leftIcon={<UserPlus className="size-4" aria-hidden="true" />} onClick={() => setAddingBeneficiary(true)}>
+              Add beneficiary
             </Button>
           )
         }
@@ -64,32 +77,29 @@ export function DestinationsPage() {
       />
 
       <div id="destinations-panel" role="tabpanel" aria-label={tab === 'wallets' ? 'Wallets' : 'Beneficiaries'} className="flex flex-col gap-6">
+        {notice && (
+          <Alert
+            tone="success"
+            action={
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  setNotice(undefined)
+                  navigate({ search: location.search }, { replace: true, state: null })
+                }}
+              >
+                Dismiss
+              </Button>
+            }
+          >
+            {notice}
+          </Alert>
+        )}
         {tab === 'beneficiaries' ? (
-          <Card>
-            <EmptyState icon={<Users className="size-6" />} title="Beneficiaries are coming soon" description="You will be able to add and manage the people you send part of your salary to here." />
-          </Card>
+          <BeneficiaryList key={beneficiaryKey} onAdd={() => setAddingBeneficiary(true)} />
         ) : (
           <>
-            {notice && (
-              <Alert
-                tone="success"
-                action={
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => {
-                      setNotice(undefined)
-                      navigate('.', { replace: true, state: null })
-                    }}
-                  >
-                    Dismiss
-                  </Button>
-                }
-              >
-                {notice}
-              </Alert>
-            )}
-
             {wallets.loading && !wallets.data ? (
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" role="status" aria-label="Loading wallets">
                 {[0, 1, 2].map((i) => (
@@ -166,6 +176,18 @@ export function DestinationsPage() {
           setNotice(wallet ? `"${wallet.name}" was created.` : 'Your wallet was created.')
           wallets.reload()
           setActivityKey((k) => k + 1)
+        }}
+      />
+      <AddBeneficiaryModal
+        open={addingBeneficiary}
+        onClose={() => setAddingBeneficiary(false)}
+        categories={categories.data}
+        categoriesError={!!categories.error}
+        onRetryCategories={categories.reload}
+        onCreated={(_created, accountName) => {
+          setAddingBeneficiary(false)
+          setNotice(`${accountName} was added as a beneficiary.`)
+          setBeneficiaryKey((k) => k + 1)
         }}
       />
     </div>
