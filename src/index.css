@@ -1,0 +1,33 @@
+@import 'tailwindcss';
+
+/*
+ * Semantic colour names for PaySplit. These follow the observed design
+ * direction (bright blue actions, light grey canvas, white cards, green
+ * success, coral/red for outgoing or failed). They map to Tailwind's default
+ * palette and are placeholders until the Figma style guide values are read.
+ */
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --color-primary: var(--color-sky-500);
+  --color-primary-hover: var(--color-sky-600);
+  --color-primary-soft: var(--color-sky-50);
+  --color-canvas: var(--color-slate-50);
+  --color-surface: var(--color-white);
+  --color-border: var(--color-slate-200);
+  --color-ink: var(--color-slate-900);
+  --color-muted: var(--color-slate-600);
+  --color-success: var(--color-green-600);
+  --color-success-soft: var(--color-green-50);
+  --color-danger: var(--color-red-500);
+  --color-danger-soft: var(--color-red-50);
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    @apply bg-canvas font-sans text-ink;
+  }
+}
