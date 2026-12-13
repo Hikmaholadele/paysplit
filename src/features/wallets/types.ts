@@ -74,10 +74,4 @@ export interface WalletTransaction {
   reference: string | null
 }
 
-export interface Page<T> {
-  items: T[]
-  page: number
-  /** Whether another page exists, from meta or inferred from a full page. */
-  hasNext: boolean
-  total: number | null
-}
+export type { Page } from '../../utils/pagination'

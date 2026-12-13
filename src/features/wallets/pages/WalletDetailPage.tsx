@@ -20,18 +20,10 @@ import { TargetProgress } from '../components/TargetProgress'
 import { WalletActivity } from '../components/WalletActivity'
 import { WalletFormModal } from '../components/WalletFormModal'
 import { WalletIcon } from '../components/WalletIcon'
-import type { LinkedRule } from '../types'
+import { ruleValue } from '../ruleLabel'
 import { useWalletOptions } from '../useWalletOptions'
 
 const loadKyc = () => kycApi.status()
-
-function ruleValue(rule: LinkedRule): string | null {
-  if (rule.value === null) return null
-  const method = (rule.method ?? '').toLowerCase()
-  if (method.includes('percent')) return `${rule.value}% of salary`
-  if (method.includes('fix') || method.includes('amount')) return formatNaira(rule.value)
-  return String(rule.value)
-}
 
 /** Wallet detail (GET /wallets/{id}) with edit, delete, move funds and transactions. */
 export function WalletDetailPage() {
