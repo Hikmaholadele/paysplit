@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { setUnauthorizedHandler } from '../../api/client'
 import { tokenStorage } from '../../utils/tokenStorage'
+import { resetUnreadCount } from '../notifications/unreadStore'
+import { setShellAvatar } from '../settings/avatarStore'
 import { authApi, type Session } from './api'
 import { AuthContext, type AuthContextValue, type AuthStatus, type SignOutReason } from './authContext'
 import type { AuthUser, Onboarding } from './types'
@@ -15,6 +17,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // redirects to /login (remembering the page), where the reason is shown.
   const clear = useCallback((reason: SignOutReason = null) => {
     tokenStorage.clear()
+    // In-memory shell state of the previous user.
+    resetUnreadCount()
+    setShellAvatar(undefined)
     setUser(null)
     setOnboarding(null)
     setSignOutReason(reason)
