@@ -37,10 +37,14 @@ const statusMap: Record<string, { tone: BadgeTone; label: string }> = {
   paused: { tone: 'neutral', label: 'Paused' },
   draft: { tone: 'neutral', label: 'Draft' },
   not_started: { tone: 'neutral', label: 'Not started' },
+  in_progress: { tone: 'info', label: 'In progress' },
+  not_issued: { tone: 'neutral', label: 'Not issued' },
+  closed: { tone: 'neutral', label: 'Closed' },
   failed: { tone: 'danger', label: 'Failed' },
   rejected: { tone: 'danger', label: 'Rejected' },
   reversed: { tone: 'danger', label: 'Reversed' },
   action_required: { tone: 'danger', label: 'Action required' },
+  reverification_required: { tone: 'danger', label: 'Re-verification required' },
 }
 
 /** Badge for a backend status string. Unknown statuses show as neutral text. */

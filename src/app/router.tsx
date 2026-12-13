@@ -8,6 +8,7 @@ import { SetPasswordPage } from '../features/auth/pages/SetPasswordPage'
 import { SignupPage } from '../features/auth/pages/SignupPage'
 import { VerifyEmailPage } from '../features/auth/pages/VerifyEmailPage'
 import { WelcomePage } from '../features/auth/pages/WelcomePage'
+import { OnboardingPage } from '../features/onboarding/pages/OnboardingPage'
 import { AppLayout } from '../layouts/AppLayout'
 import { AuthLayout } from '../layouts/AuthLayout'
 import { NotFoundPage } from './NotFoundPage'
@@ -54,7 +55,7 @@ export const router = createBrowserRouter([
             element: <AppLayout />,
             children: [
               { index: true, element: <PlaceholderPage title="Dashboard" plannedFor="Task 6 (Dashboard)" breadcrumb={false} /> },
-              { path: 'onboarding', element: <PlaceholderPage title="Complete KYC" plannedFor="Task 5 (Onboarding and KYC)" /> },
+              { path: 'onboarding', element: <OnboardingPage /> },
               { path: 'transactions', element: <PlaceholderPage title="Transactions" plannedFor="Task 10 (Transactions)" /> },
               { path: 'destinations', element: <PlaceholderPage title="Destinations" plannedFor="Tasks 7 and 8 (Wallets and Beneficiaries)" /> },
               { path: 'split-rules', element: <PlaceholderPage title="Split Rules" plannedFor="Task 9 (Split Rules)" /> },

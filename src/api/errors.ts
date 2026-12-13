@@ -36,3 +36,11 @@ export function toApiError(error: unknown): ApiError {
   }
   return { status: 0, message: FALLBACK_MESSAGE, details: error }
 }
+
+/** Returns the value if it is already an ApiError, otherwise converts it. */
+export function ensureApiError(value: unknown): ApiError {
+  if (typeof value === 'object' && value !== null && 'status' in value && 'message' in value) {
+    return value as ApiError
+  }
+  return toApiError(value)
+}
