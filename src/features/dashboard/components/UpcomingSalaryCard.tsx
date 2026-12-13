@@ -1,4 +1,6 @@
 import { CalendarClock } from 'lucide-react'
+import { Link } from 'react-router'
+import { buttonClasses } from '../../../components/ui/buttonStyles'
 import { Section } from '../../../components/ui/Card'
 import { EmptyState, ErrorState, Skeleton } from '../../../components/ui/States'
 import type { ApiError } from '../../../types/api'
@@ -39,7 +41,12 @@ export function UpcomingSalaryCard({ income, loading, error, onRetry }: Props) {
           className="py-4"
           icon={<CalendarClock className="size-6" />}
           title="No income source yet"
-          description="Add your employer, monthly salary and payday in the setup checklist to see your next expected salary here."
+          description="Add your employer, monthly salary and payday to see your next expected salary here."
+          action={
+            <Link to="/settings/income" className={buttonClasses({ variant: 'secondary', size: 'sm' })}>
+              Add income details
+            </Link>
+          }
         />
       ) : (
         <UpcomingSalaryBody income={income} />

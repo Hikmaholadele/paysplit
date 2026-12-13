@@ -59,7 +59,7 @@ function SplitBody({ split, summary, restricted }: { split: SplitSummary; summar
       {restricted && (
         <p className="flex gap-2 rounded-control bg-subtle px-3 py-2 text-sm text-muted">
           <Lock className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          You can draft rules now. Splits run only after your identity is approved.
+          You can set up rules now. They are saved as active or paused (there are no drafts) and only run after your identity is approved and a salary credit is confirmed.
         </p>
       )}
 

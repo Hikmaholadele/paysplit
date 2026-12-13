@@ -12,7 +12,7 @@ const SUPPORTED_ROUTES = [
   new RegExp(`^/destinations/beneficiaries/${ID}$`),
   /^\/split-rules$/,
   new RegExp(`^/split-rules/${ID}$`),
-  /^\/settings(\/(profile|notifications|security))?$/,
+  /^\/settings(\/(profile|income|notifications|security))?$/,
   /^\/onboarding$/,
   /^\/notifications$/,
 ]

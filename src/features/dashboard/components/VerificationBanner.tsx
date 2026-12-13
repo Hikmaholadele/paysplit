@@ -57,7 +57,7 @@ export function VerificationBanner({ kyc, error, onRetry, onboardingPercent }: P
     case 'pending_review':
       return (
         <Alert tone="warning" title="Your verification is being reviewed" action={<Link to="/onboarding" className={buttonClasses({ variant: 'secondary', size: 'sm' })}>View status</Link>}>
-          Salary splits and transfers unlock once you are approved. You can prepare wallets and draft rules meanwhile.
+          Salary splits and transfers unlock once you are approved. You can set up wallets and split rules meanwhile.
         </Alert>
       )
     case 'rejected':

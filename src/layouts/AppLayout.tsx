@@ -1,4 +1,4 @@
-import { Menu, Search, X } from 'lucide-react'
+import { Menu, X } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, Outlet } from 'react-router'
 import { Logo } from '../components/Logo'
@@ -56,9 +56,6 @@ export function AppLayout() {
           </nav>
 
           <div className="ml-auto flex items-center gap-2 md:ml-0">
-            <button type="button" className={cn(iconButton, 'hidden sm:grid')} aria-label="Search">
-              <Search className="size-5" aria-hidden="true" />
-            </button>
             <NotificationBell className={iconButton} />
             <AccountMenu triggerClassName={iconButton} />
             <button

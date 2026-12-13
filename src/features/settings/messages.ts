@@ -35,3 +35,8 @@ export function changePasswordError(error: ApiError): string {
   if (error.status === 400 || error.status === 422) return 'Your new password does not meet the requirements.'
   return common(error) ?? 'We could not change your password. Please try again.'
 }
+
+export function incomeError(error: ApiError): string {
+  if (error.status === 400 || error.status === 422) return 'Check your income details and try again.'
+  return common(error) ?? error.message
+}
