@@ -1,10 +1,11 @@
-import { Bell, KeyRound, UserRound } from 'lucide-react'
+import { Bell, Briefcase, KeyRound, UserRound } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router'
 import { PageHeader } from '../../../components/PageHeader'
 import { cn } from '../../../utils/cn'
 
 const sections = [
   { to: '/settings/profile', label: 'Profile', icon: UserRound },
+  { to: '/settings/income', label: 'Salary income', icon: Briefcase },
   { to: '/settings/notifications', label: 'Notification preferences', icon: Bell },
   { to: '/settings/security', label: 'Password & security', icon: KeyRound },
 ]
@@ -13,7 +14,7 @@ const sections = [
 export function SettingsLayout() {
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Settings" description="Manage your profile, notifications and password." />
+      <PageHeader title="Settings" description="Manage your profile, salary income, notifications and password." />
       <div className="grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
         <nav aria-label="Settings sections" className="-mx-4 overflow-x-auto px-4 lg:mx-0 lg:px-0">
           <ul className="flex gap-2 lg:flex-col lg:gap-1">

@@ -27,3 +27,9 @@ dist-ssr
 .env
 .env.*
 !.env.example
+
+# Vercel CLI
+.vercel
+
+# UI test screenshots
+tests/e2e/screenshots

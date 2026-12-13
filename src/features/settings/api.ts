@@ -1,7 +1,7 @@
 import type { AxiosProgressEvent } from 'axios'
 import { apiClient } from '../../api/client'
 import { parseImageUrl, parsePreferences, parseProfile } from './normalise'
-import type { NotificationPreferences, PreferencesUpdate, Profile, UpdatePersonalDetailsRequest } from './types'
+import type { NotificationPreferences, PreferencesUpdate, Profile, UpdatePersonalDetailsRequest, UpsertIncomeRequest } from './types'
 
 export const profileApi = {
   /** GET /users/me/profile. */
@@ -50,5 +50,16 @@ export const preferencesApi = {
   async update(changes: PreferencesUpdate): Promise<NotificationPreferences | null> {
     const { data } = await apiClient.put<unknown>('/users/me/notification-preferences', changes)
     return parsePreferences(data)
+  },
+}
+
+export const incomeApi = {
+  /**
+   * PUT /setup/income: "Step 1 — save employer, monthly salary and payday",
+   * "also used by Profile & Settings → Salary Income Source".
+   * Returns { income, onboarding }; the page re-reads GET /setup/income after.
+   */
+  async save(body: UpsertIncomeRequest): Promise<void> {
+    await apiClient.put('/setup/income', body)
   },
 }

@@ -50,3 +50,10 @@ export type NotificationPreferences = Record<PreferenceChannel, Record<Preferenc
 
 /** PUT body: partial per channel and per category. */
 export type PreferencesUpdate = Partial<Record<PreferenceChannel, Partial<Record<PreferenceCategory, boolean>>>>
+
+/** PUT /setup/income (UpsertIncomeDto). monthlyAmount is in kobo. */
+export interface UpsertIncomeRequest {
+  employerName: string
+  monthlyAmount: number
+  paydayDay: number
+}

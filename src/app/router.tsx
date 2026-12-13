@@ -17,6 +17,7 @@ import { TransactionsPage } from '../features/transactions/pages/TransactionsPag
 import { WalletDetailPage } from '../features/wallets/pages/WalletDetailPage'
 import { OnboardingPage } from '../features/onboarding/pages/OnboardingPage'
 import { NotificationsPage } from '../features/notifications/pages/NotificationsPage'
+import { IncomeSettingsPage } from '../features/settings/pages/IncomeSettingsPage'
 import { NotificationSettingsPage } from '../features/settings/pages/NotificationSettingsPage'
 import { ProfileSettingsPage } from '../features/settings/pages/ProfileSettingsPage'
 import { SecuritySettingsPage } from '../features/settings/pages/SecuritySettingsPage'
@@ -81,6 +82,7 @@ export const router = createBrowserRouter([
                 children: [
                   { index: true, element: <Navigate to="profile" replace /> },
                   { path: 'profile', element: <ProfileSettingsPage /> },
+                  { path: 'income', element: <IncomeSettingsPage /> },
                   { path: 'notifications', element: <NotificationSettingsPage /> },
                   { path: 'security', element: <SecuritySettingsPage /> },
                 ],
