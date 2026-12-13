@@ -61,6 +61,8 @@ export type WalletTxDirection = 'in' | 'out' | 'unknown'
 
 export interface WalletTransaction {
   id: string
+  /** Id for GET /transactions/{id} (transactionId or id); null when absent. */
+  detailId: string | null
   description: string
   walletName: string | null
   type: string | null

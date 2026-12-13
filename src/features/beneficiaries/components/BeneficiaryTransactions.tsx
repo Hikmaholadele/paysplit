@@ -1,5 +1,6 @@
 import { Receipt, Search } from 'lucide-react'
 import { useCallback, useState } from 'react'
+import { Link, useLocation } from 'react-router'
 import { StatusBadge } from '../../../components/ui/Badge'
 import { Section } from '../../../components/ui/Card'
 import { DirectionIcon, SignedAmount } from '../../../components/ui/Direction'
@@ -12,6 +13,7 @@ import { useResource } from '../../../hooks/useResource'
 import { cn } from '../../../utils/cn'
 import { formatDateTime } from '../../dashboard/dates'
 import { humanise } from '../../dashboard/format'
+import { detailLinkState, transactionPath } from '../../transactions/links'
 import { BENEFICIARY_PAGE_SIZE, beneficiariesApi } from '../api'
 import type { BeneficiaryTransaction } from '../types'
 
@@ -31,6 +33,8 @@ export function BeneficiaryTransactions({ beneficiaryId }: { beneficiaryId: stri
   }
   const loader = useCallback(() => beneficiariesApi.transactions(beneficiaryId, page, search), [beneficiaryId, page, search])
   const { data, error, loading, reload } = useResource(loader)
+  const location = useLocation()
+  const linkState = detailLinkState(location, 'Back to beneficiary')
 
   const columns: Column<BeneficiaryTransaction>[] = [
     {
@@ -40,7 +44,13 @@ export function BeneficiaryTransactions({ beneficiaryId }: { beneficiaryId: stri
         <span className="flex items-center gap-3">
           <DirectionIcon direction={tx.direction} />
           <span className="min-w-0">
-            <span className="block truncate font-medium">{tx.description}</span>
+            {tx.detailId ? (
+              <Link to={transactionPath(tx.detailId)} state={linkState} className="block truncate font-medium text-ink hover:text-primary hover:underline">
+                {tx.description}
+              </Link>
+            ) : (
+              <span className="block truncate font-medium">{tx.description}</span>
+            )}
             <span className="block text-xs text-muted">{directionLabel(tx)}</span>
           </span>
         </span>
@@ -101,7 +111,15 @@ export function BeneficiaryTransactions({ beneficiaryId }: { beneficiaryId: stri
               <div className="flex items-center gap-3">
                 <DirectionIcon direction={tx.direction} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium text-ink">{tx.description}</p>
+                  <p className="truncate font-medium text-ink">
+                    {tx.detailId ? (
+                      <Link to={transactionPath(tx.detailId)} state={linkState} className="hover:text-primary hover:underline">
+                        {tx.description}
+                      </Link>
+                    ) : (
+                      tx.description
+                    )}
+                  </p>
                   <p className="truncate text-xs text-muted">{[tx.type ? humanise(tx.type) : null, tx.date ? formatDateTime(tx.date) : null].filter(Boolean).join(' · ')}</p>
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">

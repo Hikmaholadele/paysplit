@@ -28,7 +28,7 @@ export function AppLayout() {
         Skip to content
       </a>
 
-      <header className="sticky top-0 z-40 border-b border-border bg-surface">
+      <header className="sticky top-0 z-40 border-b border-border bg-surface print:hidden">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6 lg:px-8">
           <NavLink to="/" aria-label="PaySplit home">
             <Logo />

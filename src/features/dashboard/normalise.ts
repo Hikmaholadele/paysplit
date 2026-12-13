@@ -155,6 +155,8 @@ export function parseTransactions(body: unknown): Transaction[] {
     return [
       {
         id: pickString(item, ['id', 'reference']) ?? String(index),
+        detailId: pickString(item, ['id']),
+        reference: pickString(item, ['reference', 'ref']),
         description,
         type: pickString(item, ['type', 'kind', 'destinationType']),
         category: pickString(item, ['category']),

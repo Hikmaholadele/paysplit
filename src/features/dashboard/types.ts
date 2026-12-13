@@ -69,7 +69,11 @@ export interface SplitSummary {
 export type TransactionDirection = 'in' | 'out' | 'unknown'
 
 export interface Transaction {
+  /** Row key; falls back to the reference or position when the API sends no id. */
   id: string
+  /** The API's own id, used to open GET /transactions/{id}; null when absent. */
+  detailId: string | null
+  reference: string | null
   description: string
   type: string | null
   category: string | null

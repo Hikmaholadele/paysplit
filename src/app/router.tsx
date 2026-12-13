@@ -13,6 +13,8 @@ import { DestinationsPage } from '../features/wallets/pages/DestinationsPage'
 import { BeneficiaryDetailPage } from '../features/beneficiaries/pages/BeneficiaryDetailPage'
 import { RuleDetailPage } from '../features/splitRules/pages/RuleDetailPage'
 import { SplitRulesPage } from '../features/splitRules/pages/SplitRulesPage'
+import { TransactionDetailPage } from '../features/transactions/pages/TransactionDetailPage'
+import { TransactionsPage } from '../features/transactions/pages/TransactionsPage'
 import { WalletDetailPage } from '../features/wallets/pages/WalletDetailPage'
 import { OnboardingPage } from '../features/onboarding/pages/OnboardingPage'
 import { AppLayout } from '../layouts/AppLayout'
@@ -62,7 +64,8 @@ export const router = createBrowserRouter([
             children: [
               { index: true, element: <DashboardPage /> },
               { path: 'onboarding', element: <OnboardingPage /> },
-              { path: 'transactions', element: <PlaceholderPage title="Transactions" plannedFor="Task 10 (Transactions)" /> },
+              { path: 'transactions', element: <TransactionsPage /> },
+              { path: 'transactions/:id', element: <TransactionDetailPage /> },
               { path: 'destinations', element: <DestinationsPage /> },
               { path: 'destinations/wallets/:id', element: <WalletDetailPage /> },
               { path: 'destinations/beneficiaries/:id', element: <BeneficiaryDetailPage /> },
