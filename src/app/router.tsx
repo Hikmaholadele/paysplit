@@ -9,6 +9,8 @@ import { SignupPage } from '../features/auth/pages/SignupPage'
 import { VerifyEmailPage } from '../features/auth/pages/VerifyEmailPage'
 import { WelcomePage } from '../features/auth/pages/WelcomePage'
 import { DashboardPage } from '../features/dashboard/pages/DashboardPage'
+import { DestinationsPage } from '../features/wallets/pages/DestinationsPage'
+import { WalletDetailPage } from '../features/wallets/pages/WalletDetailPage'
 import { OnboardingPage } from '../features/onboarding/pages/OnboardingPage'
 import { AppLayout } from '../layouts/AppLayout'
 import { AuthLayout } from '../layouts/AuthLayout'
@@ -58,7 +60,8 @@ export const router = createBrowserRouter([
               { index: true, element: <DashboardPage /> },
               { path: 'onboarding', element: <OnboardingPage /> },
               { path: 'transactions', element: <PlaceholderPage title="Transactions" plannedFor="Task 10 (Transactions)" /> },
-              { path: 'destinations', element: <PlaceholderPage title="Destinations" plannedFor="Tasks 7 and 8 (Wallets and Beneficiaries)" /> },
+              { path: 'destinations', element: <DestinationsPage /> },
+              { path: 'destinations/wallets/:id', element: <WalletDetailPage /> },
               { path: 'split-rules', element: <PlaceholderPage title="Split Rules" plannedFor="Task 9 (Split Rules)" /> },
               { path: 'settings', element: <PlaceholderPage title="Profile & Settings" plannedFor="Task 11 (Settings and Notifications)" /> },
               // Development-only component gallery; removed from production builds.
