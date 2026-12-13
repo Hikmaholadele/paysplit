@@ -79,6 +79,8 @@ export interface SalaryAccount {
   rawStatus: string | null
   /** Only filled when status is active: account numbers are null until then. */
   accounts: FundingAccount[]
+  /** Balance in kobo, when returned. */
+  balance: number | null
   /** True when the backend asks for a BVN or NIN (`add_bvn_or_nin`). */
   needsIdentity: boolean
   reason: string | null
