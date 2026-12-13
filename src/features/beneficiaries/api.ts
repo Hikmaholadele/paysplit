@@ -25,12 +25,13 @@ export const banksApi = {
 
 export const beneficiariesApi = {
   /** GET /beneficiaries?page&limit&status&search. */
-  async list(params: { page: number; status: BeneficiaryStatusFilter; search: string }): Promise<Page<Beneficiary>> {
+  async list(params: { page: number; status: BeneficiaryStatusFilter; search: string; limit?: number }): Promise<Page<Beneficiary>> {
     const search = params.search.trim()
+    const limit = params.limit ?? BENEFICIARY_PAGE_SIZE
     const { data } = await apiClient.get<unknown>('/beneficiaries', {
-      params: { page: params.page, limit: BENEFICIARY_PAGE_SIZE, status: params.status, ...(search ? { search } : {}) },
+      params: { page: params.page, limit, status: params.status, ...(search ? { search } : {}) },
     })
-    return parseBeneficiaryPage(data, params.page, BENEFICIARY_PAGE_SIZE)
+    return parseBeneficiaryPage(data, params.page, limit)
   },
 
   /** POST /beneficiaries/resolve: looks up the account holder's name. */
