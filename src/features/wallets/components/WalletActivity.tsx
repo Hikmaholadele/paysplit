@@ -1,5 +1,6 @@
 import { Receipt } from 'lucide-react'
 import { useCallback, useState } from 'react'
+import { Link, useLocation } from 'react-router'
 import { StatusBadge } from '../../../components/ui/Badge'
 import { Section } from '../../../components/ui/Card'
 import { DirectionIcon, SignedAmount } from '../../../components/ui/Direction'
@@ -11,6 +12,7 @@ import { useResource } from '../../../hooks/useResource'
 import { cn } from '../../../utils/cn'
 import { formatDateTime } from '../../dashboard/dates'
 import { humanise } from '../../dashboard/format'
+import { detailLinkState, transactionPath } from '../../transactions/links'
 import { PAGE_SIZE } from '../api'
 import type { Page, WalletTransaction } from '../types'
 
@@ -40,6 +42,8 @@ export function WalletActivity<F extends string>({ title, description, filters, 
   const [page, setPage] = useState(1)
   const loader = useCallback(() => load(page, filter), [load, page, filter])
   const { data, error, loading, reload } = useResource(loader)
+  const location = useLocation()
+  const linkState = detailLinkState(location, 'Back to wallet')
 
   const columns: Column<WalletTransaction>[] = [
     {
@@ -49,7 +53,13 @@ export function WalletActivity<F extends string>({ title, description, filters, 
         <span className="flex items-center gap-3">
           <DirectionIcon direction={tx.direction} />
           <span className="min-w-0">
-            <span className="block truncate font-medium">{tx.description}</span>
+            {tx.detailId ? (
+              <Link to={transactionPath(tx.detailId)} state={linkState} className="block truncate font-medium text-ink hover:text-primary hover:underline">
+                {tx.description}
+              </Link>
+            ) : (
+              <span className="block truncate font-medium">{tx.description}</span>
+            )}
             <span className="block text-xs text-muted">{directionLabel(tx)}</span>
           </span>
         </span>
@@ -100,7 +110,15 @@ export function WalletActivity<F extends string>({ title, description, filters, 
               <div className="flex items-center gap-3">
                 <DirectionIcon direction={tx.direction} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium text-ink">{tx.description}</p>
+                  <p className="truncate font-medium text-ink">
+                    {tx.detailId ? (
+                      <Link to={transactionPath(tx.detailId)} state={linkState} className="hover:text-primary hover:underline">
+                        {tx.description}
+                      </Link>
+                    ) : (
+                      tx.description
+                    )}
+                  </p>
                   <p className="truncate text-xs text-muted">
                     {[showWallet ? tx.walletName : null, tx.type ? humanise(tx.type) : null, tx.date ? formatDateTime(tx.date) : null].filter(Boolean).join(' · ')}
                   </p>

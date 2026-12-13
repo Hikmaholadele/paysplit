@@ -104,6 +104,7 @@ export function parseWalletTransactions(body: unknown, page: number, limit: numb
     return [
       {
         id: pickString(item, ['id', 'reference']) ?? `${page}-${index}`,
+        detailId: pickString(item, ['transactionId', 'id']),
         description: pickString(item, ['description', 'narration', 'title', 'ruleName', 'walletName', 'reference']) ?? 'Wallet transaction',
         walletName: pickString(item, ['walletName', 'wallet.name']),
         type: pickString(item, ['type', 'kind', 'entryType']),

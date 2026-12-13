@@ -100,6 +100,7 @@ export function parseBeneficiaryTransactions(body: unknown, page: number, limit:
     return [
       {
         id: pickString(item, ['id', 'reference']) ?? `${page}-${index}`,
+        detailId: pickString(item, ['transactionId', 'id']),
         description: pickString(item, ['description', 'narration', 'title', 'reference']) ?? 'Transfer',
         type: pickString(item, ['type', 'kind']),
         amount: Math.abs(amount),

@@ -66,6 +66,8 @@ export type TransferDirection = 'in' | 'out' | 'unknown'
 
 export interface BeneficiaryTransaction {
   id: string
+  /** Id for GET /transactions/{id} (transactionId or id); null when absent. */
+  detailId: string | null
   description: string
   type: string | null
   /** Absolute kobo amount. */
