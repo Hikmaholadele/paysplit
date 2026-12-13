@@ -262,9 +262,17 @@ export function parseSalaryAccount(body: unknown): SalaryAccount {
     status,
     rawStatus,
     accounts,
+    balance: readBalance(source.balance) ?? readBalance(source.availableBalance),
     needsIdentity: mentionsAddIdentity(source),
     reason: pickStr(source, 'reason', 'failureReason', 'message'),
   }
+}
+
+/** A kobo amount given as a number, a numeric string or { available | amount }. */
+function readBalance(value: unknown): number | null {
+  if (typeof value === 'string' && /^-?\d+$/.test(value.trim())) return Number(value)
+  if (isObject(value)) return num(value.available) ?? num(value.amount) ?? num(value.ledger)
+  return num(value)
 }
 
 // ----------------------------------------------------------- setup progress
