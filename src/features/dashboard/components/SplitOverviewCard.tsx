@@ -8,6 +8,7 @@ import type { ApiError } from '../../../types/api'
 import { formatDate } from '../dates'
 import { naira } from '../format'
 import type { DashboardSummary, SplitSummary } from '../types'
+import { AllocationBar } from './AllocationBar'
 
 interface Props {
   split: SplitSummary | undefined
@@ -18,8 +19,6 @@ interface Props {
   /** Splits cannot run until KYC is approved (PRD FR-06). */
   restricted: boolean
 }
-
-const fallbackColours = ['bg-primary', 'bg-coral', 'bg-positive', 'bg-warning', 'bg-brand']
 
 /**
  * Split overview (GET /split-rules/summary, plus the summary's partition
@@ -53,8 +52,6 @@ export function SplitOverviewCard({ split, loading, error, onRetry, summary, res
 function SplitBody({ split, summary, restricted }: { split: SplitSummary; summary: DashboardSummary | undefined; restricted: boolean }) {
   const noRules = (split.activeRules ?? 0) === 0 && (split.pausedRules ?? 0) === 0 && split.segments.length === 0 && !split.totalAllocated
   const baseline = split.monthlyBaseline
-  const segmentPercent = (amount: number | null, percent: number | null) =>
-    percent ?? (amount !== null && baseline ? (amount / baseline) * 100 : 0)
   const allocatedPercent = split.percentAllocated ?? (split.totalAllocated !== null && baseline ? (split.totalAllocated / baseline) * 100 : null)
 
   return (
@@ -80,37 +77,7 @@ function SplitBody({ split, summary, restricted }: { split: SplitSummary; summar
         />
       ) : (
         <>
-          {split.segments.length > 0 && (
-            <div>
-              <div className="flex h-3 overflow-hidden rounded-full bg-border" aria-hidden="true">
-                {split.segments.map((s, i) => (
-                  <span
-                    key={`${s.label}-${i}`}
-                    className={s.colour ? undefined : fallbackColours[i % fallbackColours.length]}
-                    style={{ width: `${Math.max(0, Math.min(100, segmentPercent(s.amount, s.percent)))}%`, backgroundColor: s.colour ?? undefined }}
-                  />
-                ))}
-              </div>
-              <ul className="mt-3 grid gap-2 text-sm" aria-label="Allocation by rule">
-                {split.segments.map((s, i) => (
-                  <li key={`${s.label}-${i}`} className="flex items-center justify-between gap-3">
-                    <span className="flex min-w-0 items-center gap-2">
-                      <span
-                        aria-hidden="true"
-                        className={`size-2.5 shrink-0 rounded-full ${s.colour ? '' : fallbackColours[i % fallbackColours.length]}`}
-                        style={{ backgroundColor: s.colour ?? undefined }}
-                      />
-                      <span className="truncate text-ink">{s.label}</span>
-                    </span>
-                    <span className="shrink-0 text-muted tabular-nums">
-                      {s.amount !== null ? naira(s.amount) : null}
-                      {s.percent !== null ? `${s.amount !== null ? ' · ' : ''}${Math.round(s.percent)}%` : null}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+          {split.segments.length > 0 && <AllocationBar segments={split.segments} baseline={baseline} />}
 
           <dl className="grid grid-cols-2 gap-4 text-sm">
             <Metric label="Monthly salary baseline" value={naira(split.monthlyBaseline)} />
