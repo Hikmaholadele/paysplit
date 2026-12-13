@@ -1,26 +1,58 @@
 @import 'tailwindcss';
 
 /*
- * Semantic colour names for PaySplit. These follow the observed design
- * direction (bright blue actions, light grey canvas, white cards, green
- * success, coral/red for outgoing or failed). They map to Tailwind's default
- * palette and are placeholders until the Figma style guide values are read.
+ * PaySplit design tokens.
+ *
+ * Source of each value (none of these are official Figma style-guide tokens;
+ * the style guide page could not be read because of Figma API limits):
+ *   [sampled]  colour picked from rendered Figma screenshots of the web app.
+ *   [adjusted] sampled colour darkened to meet WCAG 2.2 AA contrast.
+ *   [chosen]   sensible value consistent with the designs.
  */
 @theme {
+  /* Typography: the designs appear to use Inter. It is used when installed,
+     otherwise the system UI font. [chosen] */
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
-  --color-primary: var(--color-sky-500);
-  --color-primary-hover: var(--color-sky-600);
-  --color-primary-soft: var(--color-sky-50);
-  --color-canvas: var(--color-slate-50);
-  --color-surface: var(--color-white);
-  --color-border: var(--color-slate-200);
-  --color-ink: var(--color-slate-900);
-  --color-muted: var(--color-slate-600);
-  --color-success: var(--color-green-600);
-  --color-success-soft: var(--color-green-50);
-  --color-danger: var(--color-red-500);
-  --color-danger-soft: var(--color-red-50);
+  /* Brand blue as seen on buttons, links and the active nav underline.
+     [sampled #33a7f5]. White text on it is only 2.6:1, so use it for
+     decoration (underlines, icons, progress), not for text or text-bearing buttons. */
+  --color-brand: #33a7f5;
+  --color-brand-soft: #eaf6fe; /* [chosen] tint for highlights and info surfaces */
+
+  /* Primary actions and links. [adjusted from #33a7f5] 5:1 with white, 4.7:1 on canvas. */
+  --color-primary: #0773bb;
+  --color-primary-hover: #065f9a;
+  --color-primary-soft: #eaf6fe;
+
+  /* Surfaces */
+  --color-canvas: #f6f8fb; /* page background. [chosen] the design's #fbfdff, slightly greyer so white cards stand out */
+  --color-surface: #ffffff; /* cards, modals, inputs [sampled] */
+  --color-subtle: #f9f9f9; /* segmented control track, table header [sampled] */
+  --color-border: #e4e4e4; /* card and divider borders [sampled] */
+  --color-border-strong: #858e9f; /* form control borders [adjusted from #d0d5dd] 3:1 for WCAG 1.4.11 */
+
+  /* Text */
+  --color-ink: #171918; /* headings and body [sampled] */
+  --color-label: #344054; /* form labels [sampled] */
+  --color-muted: #475467; /* secondary text [sampled] 7.7:1 */
+  --color-subtle-ink: #667085; /* placeholders and hints [sampled] 5:1 */
+
+  /* Status */
+  --color-success: #2f7a40; /* success text [adjusted from #589e67] */
+  --color-success-soft: #eef5f0; /* success badge background [sampled] */
+  --color-positive: #15803d; /* incoming amounts [adjusted from #11b01e] */
+  --color-danger: #af4b4b; /* failed/error text [sampled] */
+  --color-danger-soft: #f7eded; /* failed badge background [sampled] */
+  --color-coral: #b2412f; /* outgoing amounts, destructive actions [adjusted from #c65948] */
+  --color-coral-hover: #93351f;
+  --color-warning: #8a5a00; /* pending text [chosen] */
+  --color-warning-soft: #fdf3e1; /* pending badge background [chosen] */
+
+  /* Radii [chosen, matching the rounded look of the designs] */
+  --radius-control: 0.625rem; /* buttons, inputs: 10px */
+  --radius-card: 1rem; /* cards: 16px */
+  --radius-panel: 1.5rem; /* large page containers and modals: 24px */
 }
 
 @layer base {
@@ -29,5 +61,24 @@
   }
   body {
     @apply bg-canvas font-sans text-ink;
+  }
+  /* One visible focus style for every interactive element (WCAG 2.4.7 / 2.4.11). */
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+  ::placeholder {
+    color: var(--color-subtle-ink);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

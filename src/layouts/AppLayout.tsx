@@ -12,7 +12,7 @@ const navItems = [
 ]
 
 const iconButton =
-  'grid size-10 place-items-center rounded-xl border border-border bg-surface text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-primary'
+  'grid size-10 place-items-center rounded-control border border-border bg-surface text-muted hover:bg-subtle hover:text-ink'
 
 /** Signed-in shell: top navigation on desktop, collapsible menu on mobile. */
 export function AppLayout() {
@@ -22,7 +22,7 @@ export function AppLayout() {
     <div className="min-h-dvh">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-control focus:bg-surface focus:px-4 focus:py-2"
       >
         Skip to content
       </a>
@@ -43,7 +43,7 @@ export function AppLayout() {
                   cn(
                     'flex items-center border-b-2 px-4 text-sm transition-colors',
                     isActive
-                      ? 'border-primary font-semibold text-ink'
+                      ? 'border-brand font-semibold text-ink'
                       : 'border-transparent text-muted hover:text-ink',
                   )
                 }
@@ -87,7 +87,7 @@ export function AppLayout() {
                 className={({ isActive }) =>
                   cn(
                     'block rounded-lg px-3 py-3 text-sm',
-                    isActive ? 'bg-primary-soft font-semibold text-ink' : 'text-muted',
+                    isActive ? 'bg-brand-soft font-semibold text-ink' : 'text-muted hover:bg-subtle hover:text-ink',
                   )
                 }
               >

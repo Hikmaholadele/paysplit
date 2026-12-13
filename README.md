@@ -70,9 +70,10 @@ All amounts from the backend are in **kobo** (integers). Use `formatNaira()` and
 ```
 src/
   api/            Axios client and error normalisation
-  app/            Router, 404 and route error pages
+  app/            Router, 404, route error and dev-only design system pages
   components/     Shared components (Logo, PageHeader, placeholders)
-    ui/           Basic UI building blocks (Button, Card, Badge)
+    ui/           Design system components (buttons, form controls, cards,
+                  badges, tabs, modal, table, states)
   config/         Environment configuration
   features/       One folder per product feature (pages, components,
                   hooks and API calls for that feature live together)
@@ -88,9 +89,17 @@ src/
 
 Feature folders are empty for now. Each feature is added in its own task and replaces its placeholder route in `src/app/router.tsx`.
 
-## Styling
+## Styling and design system
 
-Colours are defined as semantic Tailwind theme variables in `src/index.css` (`primary`, `canvas`, `surface`, `border`, `ink`, `muted`, `success`, `danger`). They follow the PaySplit design direction (bright blue actions, light grey background, white rounded cards, green for success, red for outgoing or failed items) and currently map to Tailwind's default palette. Replace them with the exact values from the Figma style guide when those are confirmed.
+Design tokens live in the `@theme` block of `src/index.css` (Tailwind CSS v4). They are **not official Figma tokens**: the Figma style guide could not be read, so each value is marked in the file as sampled from the Figma screen renders, adjusted from a sampled colour to meet WCAG 2.2 AA contrast, or chosen to fit the designs. Replace them when official values are available.
+
+- Colours: `brand` (decorative blue), `primary` (buttons and links), `canvas`, `surface`, `subtle`, `border`, `border-strong`, `ink`, `label`, `muted`, `subtle-ink`, `success`, `positive`, `danger`, `coral`, `warning`, plus `*-soft` backgrounds.
+- Radii: `rounded-control` (buttons, inputs), `rounded-card`, `rounded-panel`.
+- Every interactive element gets the same visible focus outline.
+
+Shared components are in `src/components/ui`: `Button`, `IconButton`, `TextInput`, `PasswordInput`, `Select`, `Checkbox`, `Field`, `Card`, `Section`, `Badge`, `StatusBadge`, `Tabs`, `Modal`, `DataTable`, `ListRow`, `Amount`, `Spinner` and the states `LoadingState`, `Skeleton`, `EmptyState`, `ErrorState`, `SuccessState`, `Alert`.
+
+In development, open `/design-system` to see every component with sample data. That route is excluded from production builds.
 
 ## Current status
 
