@@ -13,6 +13,16 @@ import { toApiError } from './errors'
  *   the stored session token gets a 401 (the session expired or was
  *   revoked). A 401 from a login attempt or a setup token does not count.
  */
+declare module 'axios' {
+  interface AxiosRequestConfig {
+    /**
+     * Set when a 401 does not mean the session ended, e.g. a wrong current
+     * password on POST /auth/password/change. The error is still returned.
+     */
+    skipUnauthorizedHandler?: boolean
+  }
+}
+
 export const apiClient = axios.create({
   baseURL: `${API_BASE_URL}${API_PREFIX}`,
   timeout: 30_000,
@@ -37,6 +47,7 @@ apiClient.interceptors.request.use((config) => {
 function usedSessionToken(error: unknown): boolean {
   const token = tokenStorage.get()
   if (!token || !isAxiosError(error)) return false
+  if (error.config?.skipUnauthorizedHandler) return false
   return error.config?.headers?.Authorization === `Bearer ${token}`
 }
 

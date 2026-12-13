@@ -108,9 +108,14 @@ export const authApi = {
     await apiClient.post('/auth/password/reset', body)
   },
 
-  /** Settings → Security (UI comes in Task 11). Returns the new token. */
+  /**
+   * Settings → Security. Signs out other sessions and returns a fresh token
+   * for this device. A 401 here means a wrong current password
+   * (INVALID_CURRENT_PASSWORD), not an ended session, so it must not sign
+   * the user out.
+   */
   async changePassword(body: ChangePasswordRequest): Promise<string> {
-    const { data } = await apiClient.post('/auth/password/change', body)
+    const { data } = await apiClient.post('/auth/password/change', body, { skipUnauthorizedHandler: true })
     return readAccessToken(data)
   },
 }

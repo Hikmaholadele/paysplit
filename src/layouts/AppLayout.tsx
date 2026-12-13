@@ -1,8 +1,9 @@
-import { Bell, Menu, Search, X } from 'lucide-react'
+import { Menu, Search, X } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, Outlet } from 'react-router'
 import { Logo } from '../components/Logo'
 import { AccountMenu } from '../features/auth/components/AccountMenu'
+import { NotificationBell } from '../features/notifications/components/NotificationBell'
 import { cn } from '../utils/cn'
 
 const navItems = [
@@ -58,9 +59,7 @@ export function AppLayout() {
             <button type="button" className={cn(iconButton, 'hidden sm:grid')} aria-label="Search">
               <Search className="size-5" aria-hidden="true" />
             </button>
-            <button type="button" className={iconButton} aria-label="Notifications">
-              <Bell className="size-5" aria-hidden="true" />
-            </button>
+            <NotificationBell className={iconButton} />
             <AccountMenu triggerClassName={iconButton} />
             <button
               type="button"

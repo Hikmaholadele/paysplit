@@ -1,5 +1,4 @@
-import { createBrowserRouter } from 'react-router'
-import { PlaceholderPage } from '../components/PlaceholderPage'
+import { createBrowserRouter, Navigate } from 'react-router'
 import { AuthRoot } from '../features/auth/AuthRoot'
 import { RequireAuth, RequireGuest } from '../features/auth/guards'
 import { ForgotPasswordPage } from '../features/auth/pages/ForgotPasswordPage'
@@ -17,6 +16,11 @@ import { TransactionDetailPage } from '../features/transactions/pages/Transactio
 import { TransactionsPage } from '../features/transactions/pages/TransactionsPage'
 import { WalletDetailPage } from '../features/wallets/pages/WalletDetailPage'
 import { OnboardingPage } from '../features/onboarding/pages/OnboardingPage'
+import { NotificationsPage } from '../features/notifications/pages/NotificationsPage'
+import { NotificationSettingsPage } from '../features/settings/pages/NotificationSettingsPage'
+import { ProfileSettingsPage } from '../features/settings/pages/ProfileSettingsPage'
+import { SecuritySettingsPage } from '../features/settings/pages/SecuritySettingsPage'
+import { SettingsLayout } from '../features/settings/pages/SettingsLayout'
 import { AppLayout } from '../layouts/AppLayout'
 import { AuthLayout } from '../layouts/AuthLayout'
 import { NotFoundPage } from './NotFoundPage'
@@ -71,7 +75,17 @@ export const router = createBrowserRouter([
               { path: 'destinations/beneficiaries/:id', element: <BeneficiaryDetailPage /> },
               { path: 'split-rules', element: <SplitRulesPage /> },
               { path: 'split-rules/:id', element: <RuleDetailPage /> },
-              { path: 'settings', element: <PlaceholderPage title="Profile & Settings" plannedFor="Task 11 (Settings and Notifications)" /> },
+              {
+                path: 'settings',
+                element: <SettingsLayout />,
+                children: [
+                  { index: true, element: <Navigate to="profile" replace /> },
+                  { path: 'profile', element: <ProfileSettingsPage /> },
+                  { path: 'notifications', element: <NotificationSettingsPage /> },
+                  { path: 'security', element: <SecuritySettingsPage /> },
+                ],
+              },
+              { path: 'notifications', element: <NotificationsPage /> },
               // Development-only component gallery; removed from production builds.
               ...(import.meta.env.DEV
                 ? [
