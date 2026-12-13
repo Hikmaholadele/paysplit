@@ -1,42 +1,76 @@
 import { createBrowserRouter } from 'react-router'
 import { PlaceholderPage } from '../components/PlaceholderPage'
+import { AuthRoot } from '../features/auth/AuthRoot'
+import { RequireAuth, RequireGuest } from '../features/auth/guards'
+import { ForgotPasswordPage } from '../features/auth/pages/ForgotPasswordPage'
+import { LoginPage } from '../features/auth/pages/LoginPage'
+import { SetPasswordPage } from '../features/auth/pages/SetPasswordPage'
+import { SignupPage } from '../features/auth/pages/SignupPage'
+import { VerifyEmailPage } from '../features/auth/pages/VerifyEmailPage'
+import { WelcomePage } from '../features/auth/pages/WelcomePage'
 import { AppLayout } from '../layouts/AppLayout'
 import { AuthLayout } from '../layouts/AuthLayout'
 import { NotFoundPage } from './NotFoundPage'
 import { RouteErrorPage } from './RouteErrorPage'
 
 /**
- * Route table. Every screen is a placeholder for now; each feature task
+ * Route table. Screens not built yet are placeholders; each feature task
  * replaces its placeholder with the real page from src/features/<feature>.
  */
 export const router = createBrowserRouter([
   {
+    element: <AuthRoot />,
     errorElement: <RouteErrorPage />,
     children: [
+      // Signed-out only: signed-in users are sent to the dashboard.
       {
-        element: <AuthLayout />,
+        element: <RequireGuest />,
         children: [
-          { path: '/login', element: <PlaceholderPage title="Sign in" plannedFor="Task 4 (Authentication)" breadcrumb={false} /> },
+          {
+            element: <AuthLayout />,
+            children: [
+              { path: '/login', element: <LoginPage /> },
+              { path: '/signup', element: <SignupPage /> },
+              { path: '/verify-email', element: <VerifyEmailPage /> },
+              { path: '/forgot-password', element: <ForgotPasswordPage /> },
+            ],
+          },
         ],
       },
+      // Needs the in-memory setup token from email verification.
       {
-        element: <AppLayout />,
+        element: <AuthLayout />,
+        children: [{ path: '/set-password', element: <SetPasswordPage /> }],
+      },
+      // Signed-in only.
+      {
+        element: <RequireAuth />,
         children: [
-          { index: true, element: <PlaceholderPage title="Dashboard" plannedFor="Task 6 (Dashboard)" breadcrumb={false} /> },
-          { path: 'transactions', element: <PlaceholderPage title="Transactions" plannedFor="Task 10 (Transactions)" /> },
-          { path: 'destinations', element: <PlaceholderPage title="Destinations" plannedFor="Tasks 7 and 8 (Wallets and Beneficiaries)" /> },
-          { path: 'split-rules', element: <PlaceholderPage title="Split Rules" plannedFor="Task 9 (Split Rules)" /> },
-          { path: 'settings', element: <PlaceholderPage title="Profile & Settings" plannedFor="Task 11 (Settings and Notifications)" /> },
-          // Development-only component gallery; removed from production builds.
-          ...(import.meta.env.DEV
-            ? [
-                {
-                  path: 'design-system',
-                  lazy: () => import('./DesignSystemPage').then((m) => ({ Component: m.DesignSystemPage })),
-                },
-              ]
-            : []),
-          { path: '*', element: <NotFoundPage /> },
+          {
+            element: <AuthLayout />,
+            children: [{ path: '/welcome', element: <WelcomePage /> }],
+          },
+          {
+            element: <AppLayout />,
+            children: [
+              { index: true, element: <PlaceholderPage title="Dashboard" plannedFor="Task 6 (Dashboard)" breadcrumb={false} /> },
+              { path: 'onboarding', element: <PlaceholderPage title="Complete KYC" plannedFor="Task 5 (Onboarding and KYC)" /> },
+              { path: 'transactions', element: <PlaceholderPage title="Transactions" plannedFor="Task 10 (Transactions)" /> },
+              { path: 'destinations', element: <PlaceholderPage title="Destinations" plannedFor="Tasks 7 and 8 (Wallets and Beneficiaries)" /> },
+              { path: 'split-rules', element: <PlaceholderPage title="Split Rules" plannedFor="Task 9 (Split Rules)" /> },
+              { path: 'settings', element: <PlaceholderPage title="Profile & Settings" plannedFor="Task 11 (Settings and Notifications)" /> },
+              // Development-only component gallery; removed from production builds.
+              ...(import.meta.env.DEV
+                ? [
+                    {
+                      path: 'design-system',
+                      lazy: () => import('./DesignSystemPage').then((m) => ({ Component: m.DesignSystemPage })),
+                    },
+                  ]
+                : []),
+              { path: '*', element: <NotFoundPage /> },
+            ],
+          },
         ],
       },
     ],

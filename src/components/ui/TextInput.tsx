@@ -1,5 +1,5 @@
 import type { InputHTMLAttributes, ReactNode } from 'react'
-import { cn } from '../../utils/cn'
+import { cn, joinIds } from '../../utils/cn'
 import { controlClasses, Field, type FieldProps } from './Field'
 
 export interface TextInputProps extends FieldProps, Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> {
@@ -17,7 +17,11 @@ export function TextInput({ label, hint, error, required, hideLabel, id, leading
               {leading}
             </span>
           )}
-          <input {...fieldProps} {...props} className={cn(controlClasses, leading ? 'pl-10' : undefined, className)} />
+          <input
+            {...fieldProps}
+            {...props}
+            aria-describedby={joinIds(fieldProps['aria-describedby'], props['aria-describedby'])}
+            className={cn(controlClasses, leading ? 'pl-10' : undefined, className)} />
         </div>
       )}
     </Field>

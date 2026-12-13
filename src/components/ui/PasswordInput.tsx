@@ -1,6 +1,6 @@
 import { Eye, EyeOff } from 'lucide-react'
 import { useState, type InputHTMLAttributes } from 'react'
-import { cn } from '../../utils/cn'
+import { cn, joinIds } from '../../utils/cn'
 import { controlClasses, Field, type FieldProps } from './Field'
 
 export interface PasswordInputProps extends FieldProps, Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'size'> {}
@@ -16,6 +16,7 @@ export function PasswordInput({ label, hint, error, required, hideLabel, id, cla
           <input
             {...fieldProps}
             {...props}
+            aria-describedby={joinIds(fieldProps['aria-describedby'], props['aria-describedby'])}
             type={visible ? 'text' : 'password'}
             className={cn(controlClasses, 'pr-12', className)}
           />
