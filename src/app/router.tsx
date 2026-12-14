@@ -29,6 +29,19 @@ import { RouteErrorPage } from './RouteErrorPage'
  * replaces its placeholder with the real page from src/features/<feature>.
  */
 export const router = createBrowserRouter([
+  // KYC demo mode: simulated walkthrough for recordings. Exists only in the
+  // dev server with VITE_KYC_DEMO=true. Both checks are replaced at build
+  // time, so production builds contain no demo code even if the flag is set.
+  // It sits outside AuthRoot: it never reads or changes the real session.
+  ...(import.meta.env.DEV && import.meta.env.VITE_KYC_DEMO === 'true'
+    ? [
+        {
+          path: '/demo/kyc',
+          errorElement: <RouteErrorPage />,
+          lazy: () => import('../features/kycDemo/KycDemoPage').then((m) => ({ Component: m.KycDemoPage })),
+        },
+      ]
+    : []),
   {
     element: <AuthRoot />,
     errorElement: <RouteErrorPage />,
