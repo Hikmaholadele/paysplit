@@ -1,40 +1,50 @@
+import { ChevronRight } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { Link } from 'react-router'
 import { Skeleton } from '../../../components/ui/States'
 
 interface StatCardProps {
   label: string
-  icon: ReactNode
   /** The main value; null shows "Not available". */
   value: ReactNode | null
   loading?: boolean
-  /** Small line under the value. */
+  /** Left and right parts of the line under the value. */
   footer?: ReactNode
-  /** Control in the top-right corner, e.g. a show/hide toggle. */
-  action?: ReactNode
+  footerEnd?: ReactNode
+  /** Where the chevron in the corner goes. */
+  to?: string
+  linkLabel?: string
+  /** Custom body in place of the value, e.g. a goal progress bar. */
+  children?: ReactNode
 }
 
-/** A summary figure on the dashboard. */
-export function StatCard({ label, icon, value, loading, footer, action }: StatCardProps) {
+/** A summary figure on the dashboard, styled as the Figma stat cards (light blue fade, chevron). */
+export function StatCard({ label, value, loading, footer, footerEnd, to, linkLabel, children }: StatCardProps) {
   return (
-    <div className="flex min-h-36 flex-col gap-3 rounded-card border border-border bg-surface p-5">
+    <section className="flex min-h-40 flex-col gap-4 rounded-2xl bg-gradient-to-b from-brand-soft to-canvas p-5">
       <div className="flex items-start justify-between gap-2">
-        <div className="flex items-center gap-2.5">
-          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-soft text-primary" aria-hidden="true">
-            {icon}
-          </span>
-          <h2 className="text-sm font-medium text-muted">{label}</h2>
-        </div>
-        {action}
+        <h2 className="text-base text-ink">{label}</h2>
+        {to && (
+          <Link to={to} className="-m-1.5 grid size-8 place-items-center rounded-full text-muted hover:bg-white hover:text-ink" aria-label={linkLabel ?? `Open ${label.toLowerCase()}`}>
+            <ChevronRight className="size-5" aria-hidden="true" />
+          </Link>
+        )}
       </div>
       {loading ? (
-        <Skeleton className="h-8 w-3/4" />
+        <Skeleton className="mt-auto h-9 w-3/4" />
+      ) : children ? (
+        <div className="mt-auto">{children}</div>
       ) : (
-        <p className="text-2xl font-semibold tracking-tight text-ink tabular-nums">
+        <p className="mt-auto text-3xl font-medium tracking-tight text-ink tabular-nums">
           {value ?? <span className="text-base font-normal text-subtle-ink">Not available</span>}
         </p>
       )}
-      {footer && !loading && <div className="mt-auto text-sm text-muted">{footer}</div>}
-    </div>
+      {(footer || footerEnd) && !loading && (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
+          <span>{footer}</span>
+          {footerEnd && <span>{footerEnd}</span>}
+        </div>
+      )}
+    </section>
   )
 }
-

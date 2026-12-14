@@ -17,10 +17,11 @@ import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
 import { useResource } from '../../../hooks/useResource'
 import { cn } from '../../../utils/cn'
 import { formatNaira } from '../../../utils/money'
-import { formatDate } from '../../dashboard/dates'
+import { formatDateTime } from '../../dashboard/dates'
 import { kycApi } from '../../onboarding/api'
 import { RULES_PAGE_SIZE, splitRulesApi } from '../api'
 import { CreateRuleModal } from '../components/CreateRuleModal'
+import { SuccessModal } from '../../../components/ui/SuccessModal'
 import { DeleteRuleModal } from '../components/DeleteRuleModal'
 import { EditRuleModal } from '../components/EditRuleModal'
 import { RulesSummary } from '../components/RulesSummary'
@@ -74,6 +75,7 @@ export function SplitRulesPage() {
   const [busyId, setBusyId] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | undefined>(() => (location.state as { notice?: string } | null)?.notice)
   const [actionError, setActionError] = useState<string>()
+  const [createdName, setCreatedName] = useState<string | null>(null)
   const kycApproved = kyc.data ? kyc.data.overall === 'approved' : null
   const filtered = search !== '' || status !== 'all'
 
@@ -116,36 +118,31 @@ export function SplitRulesPage() {
     </span>
   )
 
+  // Columns follow the Figma "All Salary Rules" table. Priority is kept
+  // first because rules run in that order (the API sorts by it).
   const columns: Column<SplitRule>[] = [
-    { key: 'priority', header: 'Priority', render: (r) => <span className="font-medium tabular-nums">{r.priority ?? '—'}</span> },
+    { key: 'priority', header: 'Priority', render: (r) => <span className="tabular-nums">{r.priority ?? '—'}</span> },
     {
       key: 'name',
-      header: 'Rule name',
+      header: 'Rule Name',
       render: (r) => (
-        <Link to={rulePath(r)} className="font-medium text-ink hover:text-primary hover:underline">
-          {r.name}
-        </Link>
-      ),
-    },
-    { key: 'destination', header: 'Destination', render: (r) => <DestinationCell rule={r} /> },
-    {
-      key: 'allocation',
-      header: 'Allocation',
-      render: (r) => (
-        <span>
-          <span className="block font-medium tabular-nums">{allocationLabel(r) ?? '—'}</span>
-          <span className="block text-xs text-muted">{methodLabel(r.method)}</span>
+        <span className="flex flex-wrap items-center gap-2">
+          <Link to={rulePath(r)} className="text-ink hover:text-primary hover:underline">
+            {r.name}
+          </Link>
+          {r.status && !isRuleActive(r) && <StatusBadge status={r.status} />}
         </span>
       ),
     },
+    { key: 'destination', header: 'Destination', render: (r) => <DestinationCell rule={r} /> },
+    { key: 'allocation', header: 'Method', render: (r) => <span className="tabular-nums">{allocationLabel(r) ?? '—'}</span> },
+    { key: 'created', header: 'Date Created', render: (r) => (r.createdAt ? formatDateTime(r.createdAt) : '—') },
     {
       key: 'month',
-      header: 'Allocated this month',
-      render: (r) => (r.allocatedThisMonth !== null ? <span className="tabular-nums">{formatNaira(r.allocatedThisMonth)}</span> : <span className="text-subtle-ink">—</span>),
+      header: 'Allocated This Month',
+      render: (r) => (r.allocatedThisMonth !== null ? <span className="font-medium tabular-nums">{formatNaira(r.allocatedThisMonth)}</span> : <span className="text-subtle-ink">—</span>),
     },
-    { key: 'created', header: 'Created', render: (r) => (r.createdAt ? formatDate(r.createdAt) : '—') },
-    { key: 'status', header: 'Status', render: (r) => (r.status ? <StatusBadge status={r.status} /> : '—') },
-    { key: 'actions', header: 'Actions', hideHeader: true, align: 'right', render: actions },
+    { key: 'actions', header: 'Action', render: actions },
   ]
 
   const data = rules.data
@@ -153,11 +150,10 @@ export function SplitRulesPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Split rules"
-        description="Rules decide how each salary is shared between your wallets and beneficiaries."
+        title="Split Rules"
         actions={
-          <Button leftIcon={<Plus className="size-4" aria-hidden="true" />} onClick={() => setCreating(true)}>
-            Add new rule
+          <Button size="lg" leftIcon={<Plus className="size-4" aria-hidden="true" />} onClick={() => setCreating(true)}>
+            Add New Rule
           </Button>
         }
       />
@@ -196,23 +192,25 @@ export function SplitRulesPage() {
       )}
       {actionError && <Alert tone="error">{actionError}</Alert>}
 
+      <div className="flex flex-col gap-6 rounded-[2rem] border border-border bg-surface p-3 sm:p-4">
       <RulesSummary summary={summary.data} loading={summary.loading} error={summary.error} onRetry={summary.reload} />
 
-      <section aria-labelledby="rules-heading" className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1">
-          <h2 id="rules-heading" className="text-lg font-medium text-ink">
-            All salary rules {data?.total != null && <span className="text-muted">({data.total})</span>}
-          </h2>
-          <p className="text-sm text-muted">Rules run in priority order. Priority 1 runs first.</p>
-        </div>
-        <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-          <div className="md:w-80">
+      <section aria-labelledby="rules-heading" className="flex flex-col gap-3 rounded-3xl border border-border bg-canvas p-2">
+        <div className="flex flex-col gap-3 px-3 pt-2 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h2 id="rules-heading" className="text-lg text-ink">
+              All Salary Rules
+            </h2>
+            <p className="text-xs text-muted">Rules run in priority order. Priority 1 runs first.</p>
+          </div>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="sm:w-56">
             <TextInput
               label="Search rules"
               hideLabel
               type="search"
               leading={<Search className="size-4" />}
-              placeholder="Search rule or destination"
+              placeholder="Search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
@@ -229,8 +227,9 @@ export function SplitRulesPage() {
               setPage(1)
             }}
             label="Filter rules by status"
-            className="self-start"
+            className="self-start bg-surface"
           />
+          </div>
         </div>
 
         {rules.loading && !data ? (
@@ -313,10 +312,19 @@ export function SplitRulesPage() {
                 </div>
               )}
             />
-            <Pagination label="Rules pages" page={page} hasNext={data.hasNext} total={data.total} pageSize={RULES_PAGE_SIZE} loading={rules.loading} onChange={setPage} />
+            <div className="flex flex-col gap-2 px-3 pb-2 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm text-muted">
+                Showing {data.items.length}
+                {data.total != null ? ` of ${data.total}` : ''} rule{(data.total ?? data.items.length) === 1 ? '' : 's'}
+              </p>
+              {(page > 1 || data.hasNext) && (
+                <Pagination label="Rules pages" page={page} hasNext={data.hasNext} total={data.total} pageSize={RULES_PAGE_SIZE} loading={rules.loading} onChange={setPage} />
+              )}
+            </div>
           </div>
         ) : null}
       </section>
+      </div>
 
       <CreateRuleModal
         open={creating}
@@ -324,8 +332,23 @@ export function SplitRulesPage() {
         kycApproved={kycApproved}
         onCreated={(_rule, name) => {
           setCreating(false)
-          refresh(`"${name}" was created.`)
+          setCreatedName(name)
+          refresh()
         }}
+      />
+      <SuccessModal
+        open={createdName !== null}
+        onClose={() => setCreatedName(null)}
+        title="Split Rule Created"
+        message={createdName ? `"${createdName}" has been created successfully.` : ''}
+        actions={
+          <>
+            <Button variant="secondary" onClick={() => setCreatedName(null)}>
+              Close
+            </Button>
+            <Button onClick={() => navigate('/')}>Go Home</Button>
+          </>
+        }
       />
       {target && (
         <>

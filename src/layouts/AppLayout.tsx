@@ -1,27 +1,28 @@
-import { Menu, X } from 'lucide-react'
-import { useState } from 'react'
+import { ChartColumn, CreditCard, House, ReceiptText, Workflow } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router'
 import { Logo } from '../components/Logo'
 import { AccountMenu } from '../features/auth/components/AccountMenu'
 import { NotificationBell } from '../features/notifications/components/NotificationBell'
 import { cn } from '../utils/cn'
 
+/** Web Design top navigation labels. */
 const navItems = [
-  { to: '/', label: 'Dashboard', end: true },
-  { to: '/transactions', label: 'Transactions' },
-  { to: '/destinations', label: 'Destinations' },
-  { to: '/split-rules', label: 'Split Rules' },
+  { to: '/', label: 'Dashboard', short: 'Home', icon: House, end: true },
+  { to: '/transactions', label: 'Transactions', short: 'History', icon: ReceiptText },
+  { to: '/destinations', label: 'Destination', short: 'Destination', icon: CreditCard },
+  { to: '/split-rules', label: 'Split Rules', short: 'Split Rules', icon: Workflow },
 ]
 
 const iconButton =
   'grid size-10 place-items-center rounded-control border border-border bg-surface text-muted hover:bg-subtle hover:text-ink'
 
-/** Signed-in shell: top navigation on desktop, collapsible menu on mobile. */
+/**
+ * Signed-in shell. Desktop: top navigation (Web Design). Mobile: floating
+ * bottom tab bar with Home, History, Destination and Split Rules (App Design).
+ */
 export function AppLayout() {
-  const [menuOpen, setMenuOpen] = useState(false)
-
   return (
-    <div className="min-h-dvh">
+    <div data-app-shell className="min-h-dvh overflow-x-clip">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-control focus:bg-surface focus:px-4 focus:py-2"
@@ -56,46 +57,48 @@ export function AppLayout() {
           </nav>
 
           <div className="ml-auto flex items-center gap-2 md:ml-0">
-            <NotificationBell className={iconButton} />
-            <AccountMenu triggerClassName={iconButton} />
-            <button
-              type="button"
-              className={cn(iconButton, 'md:hidden')}
-              aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-              aria-expanded={menuOpen}
-              aria-controls="mobile-nav"
-              onClick={() => setMenuOpen((open) => !open)}
+            <NavLink
+              to="/analytics"
+              aria-label="Analytics"
+              title="Analytics"
+              className={({ isActive }) => cn(iconButton, isActive && 'border-brand text-ink')}
             >
-              {menuOpen ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
-            </button>
+              <ChartColumn className="size-5" aria-hidden="true" />
+            </NavLink>
+            <NotificationBell className={iconButton} />
+            <AccountMenu />
           </div>
         </div>
+      </header>
 
-        {menuOpen && (
-          <nav id="mobile-nav" aria-label="Main" className="border-t border-border px-4 py-2 md:hidden">
-            {navItems.map((item) => (
+      <main id="main" className="mx-auto max-w-7xl px-4 pt-6 pb-28 sm:px-6 sm:pt-8 md:pb-8 lg:px-8">
+        <Outlet />
+      </main>
+
+      <nav
+        aria-label="Main"
+        className="fixed inset-x-3 bottom-3 z-40 rounded-full border border-border bg-surface/95 p-1.5 shadow-lg backdrop-blur md:hidden print:hidden"
+      >
+        <ul className="grid grid-cols-4 gap-1">
+          {navItems.map((item) => (
+            <li key={item.to}>
               <NavLink
-                key={item.to}
                 to={item.to}
                 end={item.end}
-                onClick={() => setMenuOpen(false)}
                 className={({ isActive }) =>
                   cn(
-                    'block rounded-lg px-3 py-3 text-sm',
-                    isActive ? 'bg-brand-soft font-semibold text-ink' : 'text-muted hover:bg-subtle hover:text-ink',
+                    'flex min-h-14 flex-col items-center justify-center gap-1 rounded-full px-1 text-xs',
+                    isActive ? 'bg-brand-soft font-semibold text-primary' : 'text-muted hover:text-ink',
                   )
                 }
               >
-                {item.label}
+                <item.icon className="size-5" aria-hidden="true" />
+                {item.short}
               </NavLink>
-            ))}
-          </nav>
-        )}
-      </header>
-
-      <main id="main" className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-        <Outlet />
-      </main>
+            </li>
+          ))}
+        </ul>
+      </nav>
     </div>
   )
 }

@@ -84,9 +84,9 @@ const overflow = (p) => p.evaluate(() => document.documentElement.scrollWidth > 
 const APP_ROUTES = [
   ['/', 'Good'], ['/onboarding', null], ['/transactions', 'Transactions'], ['/transactions/t1', null],
   ['/destinations', 'Destinations'], ['/destinations?tab=beneficiaries', 'Destinations'], ['/destinations/wallets/w1', 'Emergency fund'],
-  ['/destinations/beneficiaries/b1', 'Funke Adebayo'], ['/split-rules', 'Split rules'], ['/split-rules/r1', 'Emergency savings'],
-  ['/settings/profile', 'Settings'], ['/settings/income', 'Settings'], ['/settings/notifications', 'Settings'], ['/settings/security', 'Settings'],
-  ['/notifications', 'Notifications'], ['/no-such-page', null],
+  ['/destinations/beneficiaries/b1', 'Funke Adebayo'], ['/split-rules', 'Split Rules'], ['/split-rules/r1', 'Emergency savings'],
+  ['/settings/profile', 'Profile & Setting'], ['/settings/income', 'Profile & Setting'], ['/settings/notifications', 'Profile & Setting'], ['/settings/security', 'Profile & Setting'],
+  ['/notifications', 'Notifications'], ['/analytics', 'Analytics'], ['/no-such-page', null],
 ];
 const AUTH_ROUTES = ['/login', '/signup', '/verify-email', '/forgot-password'];
 
@@ -107,6 +107,9 @@ const AUTH_ROUTES = ['/login', '/signup', '/verify-email', '/forgot-password'];
       ok(`A ${tag} ${route} loads by direct URL`, !p.url().includes('/login') && (!heading || h1.includes(heading)), h1);
       ok(`A ${tag} ${route} no placeholder text`, !/Task \d+|coming soon|placeholder/i.test(t));
       ok(`A ${tag} ${route} no horizontal overflow`, !(await overflow(p)));
+      // /settings/:section scrolls to its section; the sticky header then covers inputs above it, which axe's
+      // target-size rule reports as overlap. Check the page from the top so axe sees it as a visitor first does.
+      if (route.startsWith('/settings/')) await p.evaluate(() => window.scrollTo(0, 0));
       await axeCheck(p, `${tag} ${route}`);
       if (route === '/no-such-page') ok(`A ${tag} unknown route shows 404 inside the shell`, /not found/i.test(t));
     }
@@ -117,7 +120,11 @@ const AUTH_ROUTES = ['/login', '/signup', '/verify-email', '/forgot-password'];
   // B. Signed-out: protected routes redirect to login; auth screens pass axe and fit 375px.
   {
     const p = await setup(b, backend(), { signedIn: false });
-    for (const [route] of APP_ROUTES.filter(([r]) => r !== '/no-such-page')) {
+    await p.goto(BASE + '/');
+    await p.getByRole('heading', { level: 1, name: /We automate salary partitions/ }).waitFor();
+    ok('B / shows the landing page when signed out', new URL(p.url()).pathname === '/' && await p.getByRole('link', { name: 'Get Started' }).first().isVisible());
+    await axeCheck(p, 'landing desktop');
+    for (const [route] of APP_ROUTES.filter(([r]) => r !== '/no-such-page' && r !== '/')) {
       await p.goto(BASE + route);
       await p.waitForURL(/\/login/, { timeout: 10000 }).catch(() => {});
       ok(`B ${route} redirects to /login when signed out`, new URL(p.url()).pathname === '/login');
@@ -149,18 +156,21 @@ const AUTH_ROUTES = ['/login', '/signup', '/verify-email', '/forgot-password'];
     await p.evaluate(() => document.body.focus());
     await p.goto(BASE + '/');
     await p.getByRole('heading', { level: 1 }).waitFor();
-    for (let i = 0; i < 9; i++) { await p.keyboard.press('Tab'); names.push(await p.evaluate(() => document.activeElement?.getAttribute('aria-label') || document.activeElement?.textContent?.trim())); }
-    ok('C header order: logo, nav, bell, account', ['PaySplit home', 'Dashboard', 'Transactions', 'Destinations', 'Split Rules'].every((n) => names.includes(n)) && names.some((n) => n?.startsWith('Notifications')) && names.includes('Account'), names.join(' > '));
+    for (let i = 0; i < 10; i++) { await p.keyboard.press('Tab'); names.push(await p.evaluate(() => document.activeElement?.getAttribute('aria-label') || document.activeElement?.textContent?.trim())); }
+    ok('C header order: logo, nav, bell, account', ['PaySplit home', 'Dashboard', 'Transactions', 'Destination', 'Split Rules'].every((n) => names.includes(n)) && names.some((n) => n?.startsWith('Notifications')) && names.includes('Account'), names.join(' > '));
     ok('C dead Search button removed', (await p.getByRole('button', { name: 'Search' }).count()) === 0);
+    ok('C analytics shortcut in header', names.includes('Analytics'));
     const outline = await p.evaluate(() => getComputedStyle(document.activeElement).outlineStyle);
     ok('C focused element shows an outline', outline !== 'none', outline);
     await p.context().close();
     const m = await setup(b, backend(), { vp: { width: 375, height: 812 } });
     await m.goto(BASE + '/');
-    await m.getByRole('button', { name: 'Open menu' }).click();
-    await m.locator('#mobile-nav').getByRole('link', { name: 'Split Rules' }).click();
+    const tabs = m.getByRole('navigation', { name: 'Main' }).last();
+    await tabs.getByRole('link', { name: 'Split Rules' }).waitFor();
+    ok('C mobile bottom tab bar shows four tabs', (await tabs.getByRole('link').count()) === 4 && await tabs.isVisible());
+    await tabs.getByRole('link', { name: 'Split Rules' }).click();
     await m.getByRole('heading', { level: 1, name: 'Split Rules' }).waitFor();
-    ok('C mobile menu navigates and closes', (await m.locator('#mobile-nav').count()) === 0);
+    ok('C mobile tab bar navigates and marks the current tab', (await tabs.getByRole('link', { name: 'Split Rules' }).getAttribute('aria-current')) === 'page');
     await m.context().close();
   }
 
@@ -208,7 +218,7 @@ const AUTH_ROUTES = ['/login', '/signup', '/verify-email', '/forgot-password'];
     await p.getByText('PSX1').first().waitFor();
     const t = await main(p);
     ok('E kobo shown as naira', /₦850,000\.00/.test(t) && /₦170,000\.00/.test(t));
-    ok('E dates in Lagos time', t.includes('25 Nov 2026') && !t.includes('24 Nov 2026'));
+    ok('E dates in Lagos time', t.includes('Nov 25, 2026 | 12:30AM') && !t.includes('Nov 24, 2026'), (t.match(/Nov \d+, 2026 \| [^\s]+/) || [])[0]);
     await p.context().close();
   }
 

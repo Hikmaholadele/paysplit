@@ -1,28 +1,25 @@
-import { Receipt, Search } from 'lucide-react'
-import { useCallback, useState } from 'react'
+import { ChevronRight, Receipt } from 'lucide-react'
+import { useCallback, useId, useState } from 'react'
 import { Link, useLocation } from 'react-router'
+import { ActivityPanel } from '../../../components/ui/ActivityPanel'
 import { StatusBadge } from '../../../components/ui/Badge'
-import { Section } from '../../../components/ui/Card'
-import { DirectionIcon, SignedAmount } from '../../../components/ui/Direction'
 import { DataTable, type Column } from '../../../components/ui/DataTable'
+import { SignedAmount } from '../../../components/ui/Direction'
 import { Pagination } from '../../../components/ui/Pagination'
 import { EmptyState, ErrorState, Skeleton } from '../../../components/ui/States'
-import { TextInput } from '../../../components/ui/TextInput'
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue'
 import { useResource } from '../../../hooks/useResource'
-import { cn } from '../../../utils/cn'
-import { formatDateTime } from '../../dashboard/dates'
+import { showingText } from '../../../utils/showing'
+import { formatTableDateTime } from '../../dashboard/dates'
 import { humanise } from '../../dashboard/format'
+import { CategoryPill, TxKindIcon } from '../../transactions/components/TxDestination'
 import { detailLinkState, transactionPath } from '../../transactions/links'
 import { BENEFICIARY_PAGE_SIZE, beneficiariesApi } from '../api'
 import type { BeneficiaryTransaction } from '../types'
 
-function directionLabel(tx: BeneficiaryTransaction): string {
-  return tx.direction === 'in' ? 'Money in' : tx.direction === 'out' ? 'Money out' : 'Not specified'
-}
-
-/** Transfer history for one beneficiary (GET /beneficiaries/{id}/transactions), with search and paging. */
-export function BeneficiaryTransactions({ beneficiaryId }: { beneficiaryId: string }) {
+/** Web Design "Transfer History" (GET /beneficiaries/{id}/transactions) with search and paging. */
+export function BeneficiaryTransactions({ beneficiaryId, category }: { beneficiaryId: string; category?: string | null }) {
+  const headingId = useId()
   const [query, setQuery] = useState('')
   const search = useDebouncedValue(query.trim(), 350)
   const [page, setPage] = useState(1)
@@ -36,69 +33,66 @@ export function BeneficiaryTransactions({ beneficiaryId }: { beneficiaryId: stri
   const location = useLocation()
   const linkState = detailLinkState(location, 'Back to beneficiary')
 
+  const opener = (tx: BeneficiaryTransaction) =>
+    tx.detailId ? (
+      <Link to={transactionPath(tx.detailId)} state={linkState} className="inline-flex size-9 items-center justify-center rounded-full text-ink hover:bg-subtle">
+        <ChevronRight className="size-5" aria-hidden="true" />
+        <span className="sr-only">View details of {tx.description}</span>
+      </Link>
+    ) : null
+
   const columns: Column<BeneficiaryTransaction>[] = [
+    { key: 'reference', header: 'Reference', render: (tx) => <span className="whitespace-nowrap">{tx.reference ?? '—'}</span> },
     {
       key: 'description',
-      header: 'Description',
+      header: 'Destination',
       render: (tx) => (
         <span className="flex items-center gap-3">
-          <DirectionIcon direction={tx.direction} />
-          <span className="min-w-0">
-            {tx.detailId ? (
-              <Link to={transactionPath(tx.detailId)} state={linkState} className="block truncate font-medium text-ink hover:text-primary hover:underline">
-                {tx.description}
-              </Link>
-            ) : (
-              <span className="block truncate font-medium">{tx.description}</span>
-            )}
-            <span className="block text-xs text-muted">{directionLabel(tx)}</span>
-          </span>
+          <TxKindIcon kind={tx.direction === 'in' ? 'salary' : 'beneficiary'} />
+          <span className="min-w-0 truncate">{tx.description}</span>
         </span>
       ),
     },
-    { key: 'type', header: 'Type', render: (tx) => (tx.type ? humanise(tx.type) : '—') },
-    { key: 'date', header: 'Date', render: (tx) => (tx.date ? formatDateTime(tx.date) : '—') },
+    { key: 'category', header: 'Category', render: (tx) => (category ? <CategoryPill>{category}</CategoryPill> : tx.type ? <CategoryPill>{humanise(tx.type)}</CategoryPill> : '—') },
+    { key: 'date', header: 'Date', render: (tx) => <span className="whitespace-nowrap">{tx.date ? formatTableDateTime(tx.date) : '—'}</span> },
     { key: 'status', header: 'Status', render: (tx) => (tx.status ? <StatusBadge status={tx.status} /> : '—') },
-    { key: 'amount', header: 'Amount', align: 'right', render: (tx) => <SignedAmount amount={tx.amount} direction={tx.direction} /> },
+    { key: 'amount', header: 'Amount', render: (tx) => <SignedAmount amount={tx.amount} direction={tx.direction} /> },
+    { key: 'open', header: 'Details', hideHeader: true, align: 'right', render: opener },
   ]
 
   return (
-    <Section
-      title="Transfer history"
-      description="Money sent to this beneficiary from your salary splits."
-      actions={
-        <div className="sm:w-72">
-          <TextInput
-            label="Search transfers"
-            hideLabel
-            type="search"
-            leading={<Search className="size-4" />}
-            placeholder="Reference or narration"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </div>
-      }
+    <ActivityPanel
+      id={headingId}
+      title="Transfer History"
+      search={{ value: query, onChange: setQuery, label: 'Search transfers by reference or narration' }}
+      summary={data ? showingText(data.items.length, data.total, 'transfers') : ''}
+      pagination={data && data.items.length > 0 ? <Pagination label="Transfer history pages" page={page} hasNext={data.hasNext} total={data.total} pageSize={BENEFICIARY_PAGE_SIZE} loading={loading} onChange={setPage} /> : null}
+      busy={loading && !!data}
+      className="h-full"
     >
       {loading && !data ? (
-        <div className="flex flex-col gap-3" role="status" aria-label="Loading transfer history">
+        <div className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4" role="status" aria-label="Loading transfer history">
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} className="h-12" />
           ))}
         </div>
       ) : error && !data ? (
-        <ErrorState className="py-6" title="Transfer history could not be loaded" description="Please try again." onRetry={reload} />
+        <div className="rounded-2xl border border-border bg-surface">
+          <ErrorState className="py-6" title="Transfer history could not be loaded" description="Please try again." onRetry={reload} />
+        </div>
       ) : data && data.items.length === 0 ? (
-        <EmptyState
-          className="py-6"
-          icon={<Receipt className="size-6" />}
-          title={search ? 'No transfer matches' : 'No transfers yet'}
-          description={search ? `Nothing matches "${search}".` : 'Transfers to this beneficiary will appear here after your salary is split.'}
-        />
+        <div className="rounded-2xl border border-border bg-surface">
+          <EmptyState
+            className="py-6"
+            icon={<Receipt className="size-6" />}
+            title={search ? 'No transfer matches' : 'No transfers yet'}
+            description={search ? `Nothing matches "${search}".` : 'Transfers to this beneficiary will appear here after your salary is split.'}
+          />
+        </div>
       ) : data ? (
-        <div className={cn('flex flex-col gap-4', loading && 'opacity-60')} aria-busy={loading || undefined}>
+        <div className="flex flex-col gap-2">
           {error && (
-            <p role="alert" className="text-sm text-danger">
+            <p role="alert" className="px-2 text-sm text-danger">
               This page could not be loaded. Showing the previous results.
             </p>
           )}
@@ -107,31 +101,31 @@ export function BeneficiaryTransactions({ beneficiaryId }: { beneficiaryId: stri
             columns={columns}
             rows={data.items}
             getRowKey={(tx) => tx.id}
-            renderMobileRow={(tx) => (
-              <div className="flex items-center gap-3">
-                <DirectionIcon direction={tx.direction} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium text-ink">
-                    {tx.detailId ? (
-                      <Link to={transactionPath(tx.detailId)} state={linkState} className="hover:text-primary hover:underline">
-                        {tx.description}
-                      </Link>
-                    ) : (
-                      tx.description
-                    )}
-                  </p>
-                  <p className="truncate text-xs text-muted">{[tx.type ? humanise(tx.type) : null, tx.date ? formatDateTime(tx.date) : null].filter(Boolean).join(' · ')}</p>
-                </div>
-                <div className="flex shrink-0 flex-col items-end gap-1">
-                  <SignedAmount amount={tx.amount} direction={tx.direction} />
-                  {tx.status && <StatusBadge status={tx.status} />}
-                </div>
-              </div>
-            )}
+            renderMobileRow={(tx) => {
+              const body = (
+                <>
+                  <TxKindIcon kind={tx.direction === 'in' ? 'salary' : 'beneficiary'} size="md" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-ink">{tx.description}</p>
+                    <p className="truncate text-xs text-muted">{[tx.reference, tx.date ? formatTableDateTime(tx.date) : null].filter(Boolean).join(' · ')}</p>
+                  </div>
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    <SignedAmount amount={tx.amount} direction={tx.direction} />
+                    {tx.status && <StatusBadge status={tx.status} />}
+                  </div>
+                </>
+              )
+              return tx.detailId ? (
+                <Link to={transactionPath(tx.detailId)} state={linkState} className="-m-1 flex items-center gap-3 rounded-control p-1 hover:bg-subtle">
+                  {body}
+                </Link>
+              ) : (
+                <div className="flex items-center gap-3">{body}</div>
+              )
+            }}
           />
-          <Pagination label="Transfer history pages" page={page} hasNext={data.hasNext} total={data.total} pageSize={BENEFICIARY_PAGE_SIZE} loading={loading} onChange={setPage} />
         </div>
       ) : null}
-    </Section>
+    </ActivityPanel>
   )
 }

@@ -1,4 +1,4 @@
-import { ArrowLeft, Pause, Pencil, Play, Split, Trash2, Users } from 'lucide-react'
+import { ArrowLeft, Pause, Pencil, Play, RotateCcw, Split, Trash2, Users } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ensureApiError } from '../../../api/errors'
@@ -6,6 +6,8 @@ import { StatusBadge } from '../../../components/ui/Badge'
 import { Button } from '../../../components/ui/Button'
 import { buttonClasses } from '../../../components/ui/buttonStyles'
 import { Card } from '../../../components/ui/Card'
+import { PageHeader } from '../../../components/PageHeader'
+import { StatCard } from '../../dashboard/components/StatCard'
 import { Alert, EmptyState, ErrorState, Skeleton } from '../../../components/ui/States'
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
 import { useResource } from '../../../hooks/useResource'
@@ -15,7 +17,6 @@ import { humanise } from '../../dashboard/format'
 import { ruleValue } from '../../wallets/ruleLabel'
 import { categoriesApi } from '../../wallets/api'
 import { beneficiariesApi } from '../api'
-import { BeneficiaryAvatar } from '../components/BeneficiaryAvatar'
 import { BeneficiaryTransactions } from '../components/BeneficiaryTransactions'
 import { DeleteBeneficiaryModal } from '../components/DeleteBeneficiaryModal'
 import { EditBeneficiaryModal } from '../components/EditBeneficiaryModal'
@@ -101,29 +102,27 @@ export function BeneficiaryDetailPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      {back}
+      <PageHeader title="Destinations" titleAs="p" trail={[{ label: 'Destinations', to: BACK_TO }]} current={b.name} />
       {notice && <Alert tone="success">{notice}</Alert>}
       {statusError && <Alert tone="error">{statusError}</Alert>}
 
-      <Card className="flex flex-col gap-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex items-center gap-4">
-            <BeneficiaryAvatar name={b.name} size="lg" />
-            <div className="min-w-0">
-              <h1 className="text-2xl font-medium tracking-tight break-words text-ink">{b.name}</h1>
-              <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
-                {b.categoryName ?? 'No category'}
-                {b.status && <StatusBadge status={b.status} />}
-              </p>
-            </div>
+      <div className="flex flex-col gap-5 rounded-[2rem] border border-border bg-surface p-3 sm:p-4">
+        <div className="flex flex-col gap-3 px-1 pt-1 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-center gap-3">
+            <Link to={BACK_TO} className="grid size-9 shrink-0 place-items-center rounded-full text-ink hover:bg-subtle">
+              <ArrowLeft className="size-5" aria-hidden="true" />
+              <span className="sr-only">Back to beneficiaries</span>
+            </Link>
+            <h1 className="min-w-0 text-xl break-words text-ink sm:text-2xl">{b.name}</h1>
+            {b.status && <StatusBadge status={b.status} />}
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" size="sm" leftIcon={<Pencil className="size-4" aria-hidden="true" />} onClick={() => setDialog('edit')}>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="ghost" size="sm" leftIcon={<Pencil className="size-4" aria-hidden="true" />} onClick={() => setDialog('edit')}>
               Edit
             </Button>
             {canToggle && (
               <Button
-                variant="secondary"
+                variant="ghost"
                 size="sm"
                 loading={togglingStatus}
                 leftIcon={paused ? <Play className="size-4" aria-hidden="true" /> : <Pause className="size-4" aria-hidden="true" />}
@@ -132,7 +131,7 @@ export function BeneficiaryDetailPage() {
                 {paused ? 'Resume' : 'Pause'}
               </Button>
             )}
-            <Button variant="secondary" size="sm" leftIcon={<Trash2 className="size-4" aria-hidden="true" />} onClick={() => setDialog('delete')}>
+            <Button variant="ghost" size="sm" leftIcon={<Trash2 className="size-4" aria-hidden="true" />} onClick={() => setDialog('delete')}>
               Delete
             </Button>
           </div>
@@ -144,39 +143,65 @@ export function BeneficiaryDetailPage() {
           </Alert>
         )}
 
-        <dl className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
-          <Detail label="Account name" value={b.name} />
-          <Detail label="Bank" value={b.bankName} />
-          <Detail label="Account number" value={maskedAccount(b)} hint="Only the last four digits are shown." />
-          <Detail label="Narration" value={b.narration} empty="No narration" />
-          <Detail label="Total allocated" value={b.totalAllocated !== null ? formatNaira(b.totalAllocated) : null} />
-          <Detail label="Added" value={b.createdAt ? formatDate(b.createdAt) : null} />
-          <div className="rounded-control border border-border p-3 sm:col-span-2 lg:col-span-3">
-            <dt className="flex items-center gap-1.5 text-muted">
-              <Split className="size-4" aria-hidden="true" /> Split rule
-            </dt>
-            <dd className="mt-1">
-              {b.rule ? (
-                <span className="flex flex-wrap items-center gap-2 text-ink">
-                  <span className="font-medium">{b.rule.name ?? 'Linked rule'}</span>
-                  {b.rule.status && <StatusBadge status={b.rule.status} />}
-                  {b.rule.method && <span className="text-muted">{humanise(b.rule.method)}</span>}
-                  {ruleValue(b.rule) && <span className="text-muted">· {ruleValue(b.rule)}</span>}
-                </span>
-              ) : (
-                <span className="text-muted">
-                  No rule sends money to this beneficiary yet.{' '}
-                  <Link to="/split-rules" className="text-primary hover:underline">
-                    Go to split rules
-                  </Link>
-                </span>
-              )}
-            </dd>
-          </div>
-        </dl>
-      </Card>
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+          <div className="flex flex-col gap-4">
+            <StatCard label="Total Allocated" value={b.totalAllocated !== null ? formatNaira(b.totalAllocated, { decimals: false }) : null} footer="Cumulative salary split" />
 
-      <BeneficiaryTransactions beneficiaryId={b.id} />
+            <section aria-labelledby="ben-rule-heading" className="flex flex-col gap-3 rounded-2xl border border-border bg-subtle p-3">
+              <h2 id="ben-rule-heading" className="px-1 text-base text-ink">
+                Linked Rule
+              </h2>
+              <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-3">
+                {b.rule ? (
+                  <>
+                    <div>
+                      <p className="text-sm text-muted">Allocation Method &amp; Value</p>
+                      <p className="mt-1 text-xl font-semibold text-ink">{ruleValue(b.rule) ?? (b.rule.method ? humanise(b.rule.method) : 'Not available')}</p>
+                      <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
+                        {b.rule.name ?? 'Linked rule'}
+                        {b.rule.status && <StatusBadge status={b.rule.status} />}
+                      </p>
+                    </div>
+                    {b.rule.id && (
+                      <Link to={`/split-rules/${encodeURIComponent(b.rule.id)}`} className={buttonClasses({ variant: 'outline', size: 'sm', fullWidth: true })}>
+                        <RotateCcw className="size-4" aria-hidden="true" /> Reconfigure Rule
+                      </Link>
+                    )}
+                    {b.updatedAt && <p className="text-xs text-muted">Last Modified: {formatDate(b.updatedAt)}</p>}
+                  </>
+                ) : (
+                  <>
+                    <p className="text-sm text-muted">No rule sends money to this beneficiary yet.</p>
+                    <Link to="/split-rules" className={buttonClasses({ variant: 'outline', size: 'sm', fullWidth: true })}>
+                      <Split className="size-4" aria-hidden="true" /> Go to split rules
+                    </Link>
+                  </>
+                )}
+              </div>
+            </section>
+
+            <section aria-labelledby="ben-account-heading" className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4">
+              <h2 id="ben-account-heading" className="sr-only">
+                Account details
+              </h2>
+              <dl className="flex flex-col gap-3 text-sm">
+                <div>
+                  <dt className="text-muted">Account Number</dt>
+                  <dd className="text-2xl font-medium tracking-tight text-ink tabular-nums">{maskedAccount(b) ?? 'Not available'}</dd>
+                  {maskedAccount(b) && <dd className="text-xs text-subtle-ink">Only the last four digits are shown.</dd>}
+                </div>
+                <Detail label="Account Name" value={b.name} />
+                <Detail label="Bank Name" value={b.bankName} />
+                <Detail label="Category" value={b.categoryName} empty="No category" />
+                <Detail label="Narration" value={b.narration} empty="No narration" />
+                <Detail label="Added" value={b.createdAt ? formatDate(b.createdAt) : null} />
+              </dl>
+            </section>
+          </div>
+
+          <BeneficiaryTransactions beneficiaryId={b.id} category={b.categoryName} />
+        </div>
+      </div>
 
       <EditBeneficiaryModal
         open={dialog === 'edit'}
@@ -210,7 +235,7 @@ function Detail({ label, value, hint, empty = 'Not available' }: { label: string
   return (
     <div>
       <dt className="text-muted">{label}</dt>
-      <dd className="mt-0.5 font-medium text-ink tabular-nums">{value ?? <span className="font-normal text-subtle-ink">{empty}</span>}</dd>
+      <dd className="mt-0.5 font-medium break-words text-ink">{value ?? <span className="font-normal text-subtle-ink">{empty}</span>}</dd>
       {hint && value && <dd className="text-xs text-subtle-ink">{hint}</dd>}
     </div>
   )

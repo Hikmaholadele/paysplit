@@ -31,16 +31,16 @@ interface DataTableProps<Row> {
 export function DataTable<Row>({ caption, columns, rows, getRowKey, renderMobileRow }: DataTableProps<Row>) {
   return (
     <div>
-      <div className="hidden overflow-x-auto rounded-card border border-border md:block">
+      <div className="relative hidden overflow-x-auto rounded-2xl border border-border bg-surface md:block">
         <table className="w-full border-collapse text-left text-sm">
           <caption className="sr-only">{caption}</caption>
-          <thead className="bg-subtle text-xs font-medium text-muted">
+          <thead className="border-b border-border text-xs text-muted">
             <tr>
               {columns.map((column) => (
                 <th
                   key={column.key}
                   scope="col"
-                  className={cn('px-4 py-3 font-medium', column.align === 'right' && 'text-right')}
+                  className={cn('px-4 py-3 font-normal', column.align === 'right' && 'text-right')}
                 >
                   {column.hideHeader ? <span className="sr-only">{column.header}</span> : column.header}
                 </th>
@@ -61,7 +61,7 @@ export function DataTable<Row>({ caption, columns, rows, getRowKey, renderMobile
         </table>
       </div>
 
-      <ul aria-label={caption} className="divide-y divide-border rounded-card border border-border bg-surface md:hidden">
+      <ul aria-label={caption} className="divide-y divide-border rounded-2xl border border-border bg-surface md:hidden">
         {rows.map((row) => (
           <li key={getRowKey(row)} className="p-4">
             {renderMobileRow ? (

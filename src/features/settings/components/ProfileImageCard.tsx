@@ -2,7 +2,6 @@ import { ImageUp, Trash2 } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { ensureApiError } from '../../../api/errors'
 import { Button } from '../../../components/ui/Button'
-import { Section } from '../../../components/ui/Card'
 import { Modal } from '../../../components/ui/Modal'
 import { Alert } from '../../../components/ui/States'
 import { UploadProgress } from '../../onboarding/components/UploadProgress'
@@ -15,6 +14,10 @@ import { ProfileAvatar } from './ProfileAvatar'
 interface Props {
   imageUrl: string | null
   name: string
+  /** Shown under the name, e.g. "Tier 2". */
+  tier?: string | null
+  /** Account ID, Member since: only what the profile returned. */
+  details?: { label: string; value: string }[]
   /** Called after the API confirms. `undefined` means the response had no URL and the profile should be reloaded. */
   onChanged: (url: string | null | undefined) => void
 }
@@ -24,7 +27,7 @@ interface Props {
  * The chosen file only lives in memory as an object URL until it is
  * uploaded or discarded; nothing is written to browser storage.
  */
-export function ProfileImageCard({ imageUrl, name, onChanged }: Props) {
+export function ProfileImageCard({ imageUrl, name, tier, details = [], onChanged }: Props) {
   const inputId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<File | null>(null)
@@ -90,63 +93,68 @@ export function ProfileImageCard({ imageUrl, name, onChanged }: Props) {
   }
 
   return (
-    <Section title="Profile photo" description="PNG, JPG or WebP, up to 5 MB.">
-      <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-        <ProfileAvatar src={previewUrl ?? imageUrl} name={name} className="size-24 text-2xl" />
-        <div className="flex min-w-0 flex-1 flex-col gap-3">
-          {file ? (
-            <p className="text-sm text-muted">
-              Preview of <span className="break-all font-medium text-ink">{file.name}</span> ({formatBytes(file.size)}). It is not saved until you upload it.
-            </p>
-          ) : (
-            <p className="text-sm text-muted">{imageUrl ? 'This photo is shown on your account.' : 'You have not added a photo yet.'}</p>
-          )}
-
-          <input
-            ref={inputRef}
-            id={inputId}
-            type="file"
-            accept={PROFILE_IMAGE_ACCEPT}
-            className="sr-only"
-            tabIndex={-1}
-            aria-hidden="true"
-            onChange={(event) => choose(event.target.files?.[0])}
-          />
-
-          <div className="flex flex-wrap gap-2">
-            {file ? (
-              <>
-                <Button onClick={upload} loading={uploading}>
-                  Upload photo
-                </Button>
-                <Button variant="secondary" onClick={() => setFile(null)} disabled={uploading}>
-                  Cancel
-                </Button>
-              </>
-            ) : (
-              <>
-                <Button
-                  variant="secondary"
-                  leftIcon={<ImageUp className="size-4" aria-hidden="true" />}
-                  onClick={() => inputRef.current?.click()}
-                  disabled={removing}
-                >
-                  {imageUrl ? 'Change photo' : 'Choose photo'}
-                </Button>
-                {imageUrl && (
-                  <Button variant="ghost" leftIcon={<Trash2 className="size-4" aria-hidden="true" />} onClick={() => setConfirmRemove(true)}>
-                    Remove photo
-                  </Button>
-                )}
-              </>
-            )}
-          </div>
-
-          {uploading && <UploadProgress percent={progress} label="Uploading your photo" />}
-          {error && <Alert tone="error">{error}</Alert>}
-          {notice && !error && <Alert tone="success">{notice}</Alert>}
+    <section aria-label="Profile" className="flex flex-col gap-4 rounded-3xl border border-border bg-gradient-to-b from-brand-soft to-surface p-4">
+      <div className="flex items-center gap-4">
+        <ProfileAvatar src={previewUrl ?? imageUrl} name={name} className="size-16 text-xl" />
+        <div className="min-w-0">
+          <h2 className="text-xl break-words text-ink">{name || 'Your profile'}</h2>
+          {tier && <p className="text-sm text-muted">{tier}</p>}
         </div>
       </div>
+
+      {details.length > 0 && (
+        <dl className="flex flex-col gap-2 text-sm">
+          {details.map((item) => (
+            <div key={item.label} className="flex items-center justify-between gap-3">
+              <dt className="text-muted">{item.label}:</dt>
+              <dd className="break-all text-right text-ink">{item.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+
+      <input
+        ref={inputRef}
+        id={inputId}
+        type="file"
+        accept={PROFILE_IMAGE_ACCEPT}
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={(event) => choose(event.target.files?.[0])}
+      />
+
+      {file ? (
+        <div className="flex flex-col gap-2">
+          <p className="text-sm text-muted">
+            Preview of <span className="break-all font-medium text-ink">{file.name}</span> ({formatBytes(file.size)}). It is not saved until you upload it.
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="secondary" onClick={() => setFile(null)} disabled={uploading}>
+              Cancel
+            </Button>
+            <Button onClick={upload} loading={uploading}>
+              Upload photo
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-2">
+          <Button variant="outline" fullWidth leftIcon={<ImageUp className="size-4" aria-hidden="true" />} onClick={() => inputRef.current?.click()} disabled={removing}>
+            {imageUrl ? 'Change profile photo' : 'Add profile photo'}
+          </Button>
+          {imageUrl && (
+            <Button variant="ghost" size="sm" leftIcon={<Trash2 className="size-4" aria-hidden="true" />} onClick={() => setConfirmRemove(true)}>
+              Remove photo
+            </Button>
+          )}
+          <p className="text-center text-xs text-subtle-ink">PNG, JPG or WebP, up to 5 MB.</p>
+        </div>
+      )}
+
+      {uploading && <UploadProgress percent={progress} label="Uploading your photo" />}
+      {error && <Alert tone="error">{error}</Alert>}
+      {notice && !error && <Alert tone="success">{notice}</Alert>}
 
       <Modal
         open={confirmRemove}
@@ -165,6 +173,6 @@ export function ProfileImageCard({ imageUrl, name, onChanged }: Props) {
           </>
         }
       />
-    </Section>
+    </section>
   )
 }

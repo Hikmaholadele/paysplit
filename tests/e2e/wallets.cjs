@@ -95,11 +95,11 @@ const W = [
     await p.goto(BASE + '/destinations');
     await p.getByRole('heading', { name: 'Emergency fund' }).waitFor();
     const t = await main(p);
-    ok('A lists wallets with balance, category, target, rule', t.includes('₦300,000.00') && t.includes('Emergency') && t.includes('Target ₦1,000,000.00') && t.includes('30%') && t.includes('Emergency 20%'));
+    ok('A lists wallets with balance, category, target, rule', t.includes('₦300,000') && t.includes('Emergency') && t.includes('Target: ₦1,000,000') && t.includes('30%') && t.includes('Created: 1 Sept 2026'));
     ok('A wallet without target says so', t.includes('No target set'));
     ok('A total in wallets', t.includes('₦300,000.00') && t.includes('Your wallets (2)'));
-    await p.getByText('Salary split allocation').first().waitFor();
-    ok('A all wallet activity listed with wallet column', (await main(p)).includes('All wallet activity'));
+    await p.locator('main table tbody tr').first().waitFor();
+    ok('A all wallet activity listed with wallet column', (await main(p)).includes('All Wallet Activity') && (await main(p)).includes('Emergency fund Wallet'));
     await p.screenshot({ path: SHOT + 't7-wallets-desktop.png', fullPage: true });
     await axeCheck(p, 'wallet list');
     // activity filter + paging
@@ -109,7 +109,7 @@ const W = [
     ok('A activity direction filter sends direction=out', new URL(outCall.url).searchParams.get('direction') === 'out');
     await p.getByRole('tab', { name: 'All', exact: true }).click();
     await p.getByRole('button', { name: 'Next' }).click();
-    await p.getByText('Page 2 of 2').waitFor();
+    await p.locator('[aria-current="page"][aria-label="Page 2 of 2"]').waitFor();
     ok('A activity pagination', true);
     // create
     await p.getByRole('button', { name: 'Create wallet' }).first().click();
@@ -145,12 +145,12 @@ const W = [
     const be = backend(W);
     const p = await setup(b, be);
     await p.goto(BASE + '/destinations');
-    await p.getByRole('heading', { name: 'Emergency fund' }).click();
+    await p.getByRole('link', { name: /View wallet.*Emergency fund/ }).click();
     await p.waitForURL('**/destinations/wallets/w1');
     await p.getByRole('heading', { name: 'Emergency fund', level: 1 }).waitFor();
-    await p.getByText('Salary split allocation').first().waitFor();
+    await p.locator('main table tbody tr').first().waitFor();
     let t = await main(p);
-    ok('B detail: balance, target progress, totals, rule', t.includes('₦300,000.00') && t.includes('Target ₦1,000,000.00') && t.includes('₦500,000.00') && t.includes('₦50,000.00') && t.includes('Emergency 20%') && t.includes('20% of salary'));
+    ok('B detail: balance, target progress, totals, rule', t.includes('₦300,000') && t.includes('Target: ₦1,000,000') && t.includes('₦500,000') && t.includes('₦50,000') && t.includes('Emergency 20%') && t.includes('20% of salary'));
     ok('B detail: transactions with direction and status', t.includes('Money in') && t.includes('Money out') && t.includes('Pending'));
     await p.screenshot({ path: SHOT + 't7-detail-desktop.png', fullPage: true });
     await axeCheck(p, 'wallet detail');

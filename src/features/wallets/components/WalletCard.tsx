@@ -1,6 +1,5 @@
-import { ChevronRight, Split } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router'
-import { StatusBadge } from '../../../components/ui/Badge'
 import { formatNaira } from '../../../utils/money'
 import { formatDate } from '../../dashboard/dates'
 import { swatch } from '../colours'
@@ -8,43 +7,37 @@ import type { Wallet } from '../types'
 import { TargetProgress } from './TargetProgress'
 import { WalletIcon } from './WalletIcon'
 
-/** Wallet summary card linking to its detail page. */
+/** Web Design wallet card: tinted with the accent colour, goal bar, created date and "View wallet". */
 export function WalletCard({ wallet }: { wallet: Wallet }) {
+  const colour = swatch(wallet.accentColor)
   return (
-    <Link
-      to={`/destinations/wallets/${encodeURIComponent(wallet.id)}`}
-      className="group flex flex-col gap-4 rounded-card border border-border bg-surface p-5 transition-shadow hover:shadow-md"
-      style={{ borderTopColor: swatch(wallet.accentColor), borderTopWidth: 4 }}
+    <article
+      className="flex h-full flex-col gap-6 rounded-3xl border border-border p-5 sm:p-6"
+      style={{ backgroundImage: `linear-gradient(180deg, color-mix(in srgb, ${colour} 12%, white) 0%, #fff 100%)` }}
     >
-      <div className="flex items-start gap-3">
-        <WalletIcon colour={wallet.accentColor} />
-        <div className="min-w-0 flex-1">
-          <h3 className="truncate font-medium text-ink">{wallet.name}</h3>
+      <div className="flex flex-wrap items-start gap-3">
+        <WalletIcon colour={wallet.accentColor} category={wallet.categoryName} />
+        <div className="min-w-32 flex-1">
+          <h3 className="line-clamp-2 text-lg break-words text-ink">{wallet.name}</h3>
           <p className="truncate text-sm text-muted">{wallet.categoryName ?? 'No category'}</p>
         </div>
-        <ChevronRight className="size-5 shrink-0 text-subtle-ink group-hover:text-ink" aria-hidden="true" />
-      </div>
-      <div>
-        <p className="text-xs text-muted">Balance</p>
-        <p className="text-2xl font-semibold tracking-tight text-ink tabular-nums">{formatNaira(wallet.balance)}</p>
+        <p className="text-2xl tracking-tight text-ink tabular-nums">{formatNaira(wallet.balance, { decimals: false })}</p>
       </div>
       {wallet.targetAmount !== null ? (
-        <TargetProgress balance={wallet.balance} target={wallet.targetAmount} progress={wallet.progress} colour={swatch(wallet.accentColor)} />
+        <TargetProgress balance={wallet.balance} target={wallet.targetAmount} progress={wallet.progress} />
       ) : (
-        <p className="text-xs text-muted">No target set</p>
+        <p className="text-sm text-muted">No target set</p>
       )}
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs text-muted">
-        {wallet.rule ? (
-          <span className="flex items-center gap-1.5">
-            <Split className="size-3.5" aria-hidden="true" />
-            {wallet.rule.name ?? 'Split rule'}
-            {wallet.rule.status && <StatusBadge status={wallet.rule.status} />}
-          </span>
-        ) : (
-          <span>No split rule</span>
-        )}
-        {wallet.createdAt && <span>Created {formatDate(wallet.createdAt)}</span>}
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-gray-300 pt-4 text-sm">
+        <span className="text-muted">{wallet.createdAt ? <>Created: {formatDate(wallet.createdAt)}</> : wallet.rule ? `Rule: ${wallet.rule.name ?? 'linked'}` : 'No split rule'}</span>
+        <Link
+          to={`/destinations/wallets/${encodeURIComponent(wallet.id)}`}
+          className="inline-flex items-center gap-1 font-medium text-ink hover:text-primary hover:underline"
+        >
+          View wallet <ArrowRight className="size-4" aria-hidden="true" />
+          <span className="sr-only">: {wallet.name}</span>
+        </Link>
       </div>
-    </Link>
+    </article>
   )
 }

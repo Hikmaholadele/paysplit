@@ -1,10 +1,12 @@
-import { ArrowLeft, ArrowUpRight, Pencil, Split, Trash2, WalletCards } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Pencil, RotateCcw, Split, Trash2, WalletCards } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { StatusBadge } from '../../../components/ui/Badge'
 import { Button } from '../../../components/ui/Button'
 import { buttonClasses } from '../../../components/ui/buttonStyles'
 import { Card } from '../../../components/ui/Card'
+import { PageHeader } from '../../../components/PageHeader'
+import { StatCard } from '../../dashboard/components/StatCard'
 import { Alert, EmptyState, ErrorState, Skeleton } from '../../../components/ui/States'
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
 import { useResource } from '../../../hooks/useResource'
@@ -13,7 +15,6 @@ import { formatDate } from '../../dashboard/dates'
 import { humanise } from '../../dashboard/format'
 import { kycApi } from '../../onboarding/api'
 import { walletsApi, type WalletTxFilter } from '../api'
-import { swatch } from '../colours'
 import { DeleteWalletModal } from '../components/DeleteWalletModal'
 import { MoveFundsModal } from '../components/MoveFundsModal'
 import { TargetProgress } from '../components/TargetProgress'
@@ -36,7 +37,7 @@ export function WalletDetailPage() {
   const [dialog, setDialog] = useState<'edit' | 'delete' | 'move' | null>(null)
   const [notice, setNotice] = useState<string>()
   const [txKey, setTxKey] = useState(0)
-  const loadTx = useCallback((page: number, filter: WalletTxFilter) => walletsApi.transactions(id, page, filter), [id])
+  const loadTx = useCallback((page: number, filter: WalletTxFilter, search: string) => walletsApi.transactions(id, page, filter, search), [id])
   const w = wallet.data
   useDocumentTitle(w ? w.name : 'Wallet')
 
@@ -73,101 +74,110 @@ export function WalletDetailPage() {
 
   const kycApproved = kyc.data?.overall === 'approved'
   const moveBlocked = w.balance <= 0 ? 'This wallet is empty, so there is nothing to move.' : kyc.data && !kycApproved ? 'Moving money back to salary unlocks once your identity is verified.' : null
-  const colour = swatch(w.accentColor)
 
   return (
     <div className="flex flex-col gap-6">
-      {back}
+      <PageHeader title="Destinations" titleAs="p" trail={[{ label: 'Destinations', to: '/destinations' }]} current={w.name} />
       {notice && <Alert tone="success">{notice}</Alert>}
 
-      <Card className="flex flex-col gap-6" style={{ borderTopColor: colour, borderTopWidth: 4 }}>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex items-center gap-4">
-            <WalletIcon colour={w.accentColor} size="lg" />
-            <div>
-              <h1 className="text-2xl font-medium tracking-tight text-ink">{w.name}</h1>
-              <p className="text-sm text-muted">{w.categoryName ?? 'No category'}</p>
+      <div className="flex flex-col gap-5 rounded-[2rem] border border-border bg-surface p-3 sm:p-4">
+        <div className="flex flex-col gap-3 px-1 pt-1 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-center gap-3">
+            <Link to="/destinations" className="grid size-9 shrink-0 place-items-center rounded-full text-ink hover:bg-subtle">
+              <ArrowLeft className="size-5" aria-hidden="true" />
+              <span className="sr-only">Back to destinations</span>
+            </Link>
+            <WalletIcon colour={w.accentColor} category={w.categoryName} size="sm" />
+            <div className="min-w-0">
+              <h1 className="truncate text-xl text-ink sm:text-2xl">{w.name}</h1>
+              <p className="truncate text-sm text-muted">{w.categoryName ?? 'No category'}</p>
             </div>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" size="sm" leftIcon={<Pencil className="size-4" aria-hidden="true" />} onClick={() => setDialog('edit')}>
-              Edit
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="ghost" size="sm" leftIcon={<Pencil className="size-4" aria-hidden="true" />} onClick={() => setDialog('edit')}>
+              Edit Wallet
             </Button>
-            <Button variant="secondary" size="sm" leftIcon={<Trash2 className="size-4" aria-hidden="true" />} onClick={() => setDialog('delete')}>
+            <Button variant="ghost" size="sm" leftIcon={<Trash2 className="size-4" aria-hidden="true" />} onClick={() => setDialog('delete')}>
               Delete
             </Button>
+            <Button
+              leftIcon={<ArrowUpRight className="size-4" aria-hidden="true" />}
+              disabled={!!moveBlocked}
+              aria-describedby={moveBlocked ? 'move-blocked' : undefined}
+              onClick={() => setDialog('move')}
+            >
+              Move to salary account
+            </Button>
           </div>
         </div>
+        {moveBlocked && (
+          <p id="move-blocked" className="px-1 text-sm text-muted sm:text-right">
+            {moveBlocked}
+          </p>
+        )}
 
-        <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <div className="flex flex-col gap-4">
-            <div>
-              <p className="text-sm text-muted">Available balance</p>
-              <p className="text-3xl font-semibold tracking-tight text-ink tabular-nums">{formatNaira(w.balance)}</p>
-            </div>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <StatCard label="Available Balance" value={formatNaira(w.balance, { decimals: false })} footer="Available in wallet" />
+          <StatCard label="Total Allocated" value={w.totalAllocated !== null ? formatNaira(w.totalAllocated, { decimals: false }) : null} footer="Cumulative salary split" />
+          <StatCard label="Total Moved back" value={w.totalMovedBack !== null ? formatNaira(w.totalMovedBack, { decimals: false }) : null} footer="Transferred to main salary" />
+          <StatCard label="Goal Progress Target" value={null} footer={w.targetAmount !== null ? 'Targets are goals only; money is never locked.' : undefined}>
             {w.targetAmount !== null ? (
-              <TargetProgress balance={w.balance} target={w.targetAmount} progress={w.progress} colour={colour} />
+              <TargetProgress balance={w.balance} target={w.targetAmount} progress={w.progress} />
             ) : (
-              <p className="text-sm text-muted">No target set.</p>
+              <p className="text-sm text-muted">No target set. Edit the wallet to add one.</p>
             )}
-            <p className="text-xs text-muted">Targets are goals only. They do not lock money in the wallet.</p>
-            <div className="flex flex-col gap-2">
-              <Button
-                className="self-start"
-                leftIcon={<ArrowUpRight className="size-4" aria-hidden="true" />}
-                disabled={!!moveBlocked}
-                aria-describedby={moveBlocked ? 'move-blocked' : undefined}
-                onClick={() => setDialog('move')}
-              >
-                Move to salary account
-              </Button>
-              {moveBlocked && (
-                <p id="move-blocked" className="text-sm text-muted">
-                  {moveBlocked}
-                </p>
-              )}
-            </div>
-          </div>
-
-          <dl className="grid grid-cols-2 content-start gap-4 text-sm">
-            <Detail label="Total allocated" value={w.totalAllocated !== null ? formatNaira(w.totalAllocated) : null} />
-            <Detail label="Total moved back" value={w.totalMovedBack !== null ? formatNaira(w.totalMovedBack) : null} />
-            <Detail label="Created" value={w.createdAt ? formatDate(w.createdAt) : null} />
-            <Detail label="Last modified" value={w.updatedAt ? formatDate(w.updatedAt) : null} />
-            <div className="col-span-2 rounded-control border border-border p-3">
-              <dt className="flex items-center gap-1.5 text-muted">
-                <Split className="size-4" aria-hidden="true" /> Split rule
-              </dt>
-              <dd className="mt-1">
-                {w.rule ? (
-                  <span className="flex flex-wrap items-center gap-2 text-ink">
-                    <span className="font-medium">{w.rule.name ?? 'Linked rule'}</span>
-                    {w.rule.status && <StatusBadge status={w.rule.status} />}
-                    {w.rule.method && <span className="text-muted">{humanise(w.rule.method)}</span>}
-                    {ruleValue(w.rule) && <span className="text-muted">· {ruleValue(w.rule)}</span>}
-                  </span>
-                ) : (
-                  <span className="text-muted">
-                    No rule sends money here yet. <Link to="/split-rules" className="text-primary hover:underline">Go to split rules</Link>
-                  </span>
-                )}
-              </dd>
-            </div>
-          </dl>
+          </StatCard>
         </div>
-      </Card>
 
-      <WalletActivity
-        key={txKey}
-        title="Wallet transactions"
-        filters={[
-          { value: 'all', label: 'All' },
-          { value: 'allocated', label: 'Allocated' },
-          { value: 'moved', label: 'Moved' },
-        ]}
-        load={loadTx}
-        emptyText="Money allocated to this wallet and money moved back to salary will appear here."
-      />
+        <section aria-labelledby="linked-rule-heading" className="flex flex-col gap-3">
+          <h2 id="linked-rule-heading" className="px-1 pt-2 text-lg text-ink">
+            Linked Rule
+          </h2>
+          <div className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
+            {w.rule ? (
+              <>
+                <div>
+                  <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
+                    Allocation Method/Value
+                    {w.rule.name && <span className="text-ink">· {w.rule.name}</span>}
+                    {w.rule.status && <StatusBadge status={w.rule.status} />}
+                  </p>
+                  <p className="mt-1 text-xl font-semibold text-ink">
+                    {ruleValue(w.rule) ?? (w.rule.method ? humanise(w.rule.method) : 'Not available')}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  {w.updatedAt && <span className="text-sm text-muted">Last Modified: {formatDate(w.updatedAt)}</span>}
+                  {w.rule.id && (
+                    <Link to={`/split-rules/${encodeURIComponent(w.rule.id)}`} className={buttonClasses({ variant: 'outline', size: 'sm' })}>
+                      <RotateCcw className="size-4" aria-hidden="true" /> Reconfigure Rule
+                    </Link>
+                  )}
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="text-sm text-muted">No rule sends money to this wallet yet.</p>
+                <Link to="/split-rules" className={buttonClasses({ variant: 'outline', size: 'sm' })}>
+                  <Split className="size-4" aria-hidden="true" /> Go to split rules
+                </Link>
+              </>
+            )}
+          </div>
+        </section>
+
+        <WalletActivity
+          key={txKey}
+          title="Wallet Transaction History"
+          filters={[
+            { value: 'all', label: 'All' },
+            { value: 'allocated', label: 'Allocated' },
+            { value: 'moved', label: 'Moved' },
+          ]}
+          load={loadTx}
+          emptyText="Money allocated to this wallet and money moved back to salary will appear here."
+        />
+      </div>
 
       <WalletFormModal
         open={dialog === 'edit'}
@@ -206,11 +216,3 @@ export function WalletDetailPage() {
   )
 }
 
-function Detail({ label, value }: { label: string; value: string | null }) {
-  return (
-    <div>
-      <dt className="text-muted">{label}</dt>
-      <dd className="mt-0.5 font-medium text-ink tabular-nums">{value ?? <span className="font-normal text-subtle-ink">Not available</span>}</dd>
-    </div>
-  )
-}

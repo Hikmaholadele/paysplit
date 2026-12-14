@@ -100,29 +100,29 @@ const file = (name, mimeType, buffer) => ({ name, mimeType, buffer });
     ok('A invalid Nigerian number rejected', await p.getByText(/Enter a valid Nigeria phone number, for example 0803 123 4567/).isVisible());
     await p.getByLabel('Mobile number').fill('0803 123 4567');
     await p.getByRole('button', { name: 'Save and continue' }).click();
-    await p.getByRole('heading', { name: 'Identity verification' }).waitFor();
+    await p.getByRole('heading', { name: 'Select Verification Region' }).waitFor();
     const put = p._calls.find(c => c.key === 'PUT /kyc/profile');
     ok('A PUT /kyc/profile body', JSON.stringify(put.body) === JSON.stringify({ countryCode: 'NG', phoneNumber: '+2348031234567' }), JSON.stringify(put.body));
     ok('A shows attempts remaining', await p.getByText('3 verification attempts left today.').isVisible());
     await p.screenshot({ path: SHOT + 't5-identity-ng-desktop.png' });
     await axeCheck(p, 'identity NG');
-    await p.getByRole('button', { name: 'Verify identity' }).click();
+    await p.getByRole('button', { name: /^Verify (BVN|NIN)$/ }).click();
     ok('A BVN required', await p.getByText('Enter your BVN.').isVisible());
     await p.getByLabel(/BVN \(11 digits\)/).fill('12ab3');
     ok('A BVN input strips non-digits', (await p.getByLabel(/BVN \(11 digits\)/).inputValue()) === '123');
-    await p.getByRole('button', { name: 'Verify identity' }).click();
+    await p.getByRole('button', { name: /^Verify (BVN|NIN)$/ }).click();
     ok('A BVN must be 11 digits', await p.getByText('Your BVN must be exactly 11 digits.').isVisible());
     await p.getByLabel(/BVN \(11 digits\)/).fill(BVN);
-    await p.getByRole('button', { name: 'Verify identity' }).click();
+    await p.getByRole('button', { name: /^Verify (BVN|NIN)$/ }).click();
     await p.getByText(/The name on this BVN does not match/).waitFor();
     ok('A NAME_MISMATCH message shown', true);
     ok('A backend message with the BVN is not shown', !(await p.content()).includes(BVN) || (await p.getByLabel(/BVN \(11 digits\)/).inputValue()) === BVN);
     ok('A first call body', JSON.stringify(p._calls.find(c => c.key === 'POST /kyc/identity/nigeria').body) === JSON.stringify({ method: 'bvn', idNumber: BVN }));
     await noSecretsStored(p, 'A after BVN attempt');
-    await p.getByRole('tab', { name: 'NIN' }).click();
+    await p.getByRole('tab', { name: 'National ID (NIN)' }).click();
     ok('A switching to NIN clears the number', (await p.getByLabel(/NIN \(11 digits\)/).inputValue()) === '');
     await p.getByLabel(/NIN \(11 digits\)/).fill(NIN);
-    await p.getByRole('button', { name: 'Verify identity' }).click();
+    await p.getByRole('button', { name: /^Verify (BVN|NIN)$/ }).click();
     await p.getByRole('heading', { name: 'Biometric liveness' }).waitFor();
     ok('A NIN body', JSON.stringify(p._calls.filter(c => c.key === 'POST /kyc/identity/nigeria')[1].body) === JSON.stringify({ method: 'nin', idNumber: NIN }));
     ok('A identity success notice', await p.getByText('Identity verified. One last step.').isVisible());
@@ -209,7 +209,7 @@ const file = (name, mimeType, buffer) => ({ name, mimeType, buffer });
     await p.getByRole('button', { name: 'Use this photo' }).click();
     await p.getByRole('button', { name: 'Submit selfie' }).click();
     if (text) { await p.getByText(text).waitFor(); ok(`C ${code} message`, true); }
-    else { await p.getByRole('heading', { name: 'Identity verification' }).waitFor(); ok('C 409 sends user back to identity step', true); }
+    else { await p.getByRole('heading', { name: 'Select Verification Region' }).waitFor(); ok('C 409 sends user back to identity step', true); }
     await p.context().close();
   }
 
@@ -223,11 +223,11 @@ const file = (name, mimeType, buffer) => ({ name, mimeType, buffer });
       'POST /kyc/identity/international': () => { calls++; return calls === 1 ? [422, { code: 'DOCUMENT_INVALID', message: 'bad' }] : [200, {}]; },
     });
     await p.goto(BASE + '/onboarding');
-    await p.getByRole('heading', { name: 'Identity verification' }).waitFor();
+    await p.getByRole('heading', { name: 'Select Verification Region' }).waitFor();
     ok('D international path for GB', await p.getByText(/As you live in United Kingdom, we verify your identity with a passport/).isVisible());
     await p.screenshot({ path: SHOT + 't5-identity-intl-mobile.png', fullPage: true });
     await axeCheck(p, 'identity international mobile');
-    await p.getByRole('button', { name: 'Submit document' }).click();
+    await p.getByRole('button', { name: 'Submit for verification' }).click();
     ok('D passport photo page required', await p.getByText('Upload the photo page of your passport.').isVisible());
     ok('D passport has no back upload', (await p.locator('input[type=file]').count()) === 1);
     await p.getByRole('tab', { name: "Driver's licence" }).click();
@@ -236,12 +236,12 @@ const file = (name, mimeType, buffer) => ({ name, mimeType, buffer });
     await p.locator('input[type=file]').nth(1).setInputFiles(file('back.png', 'image/png', PNG));
     await p.getByAltText("Preview of back of driver's licence (optional)").waitFor();
     await p.screenshot({ path: SHOT + 't5-identity-intl-previews-mobile.png', fullPage: true });
-    await p.getByRole('button', { name: 'Submit document' }).click();
+    await p.getByRole('button', { name: 'Submit for verification' }).click();
     await p.getByText(/We could not verify this document/).waitFor();
     ok('D document 422 message', true);
     const intl = p._calls.find(c => c.key === 'POST /kyc/identity/international');
     ok('D multipart has documentType, front and back', intl.ct.startsWith('multipart/form-data') && /name="documentType"\r\n\r\ndrivers_license/.test(intl.raw) && intl.raw.includes('name="front"; filename="front.jpg"') && intl.raw.includes('name="back"; filename="back.png"'));
-    await p.getByRole('button', { name: 'Submit document' }).click();
+    await p.getByRole('button', { name: 'Submit for verification' }).click();
     await p.getByRole('heading', { name: 'Biometric liveness' }).waitFor();
     ok('D document accepted moves to liveness', true);
     await p.screenshot({ path: SHOT + 't5-liveness-intro-mobile.png', fullPage: true });
@@ -261,7 +261,7 @@ const file = (name, mimeType, buffer) => ({ name, mimeType, buffer });
   };
   await statusCase('action required', { status: 'action_required', currentStep: 'identity', countryCode: 'NG', reason: 'Your BVN could not be matched. Please try NIN.' }, async (p) => {
     await p.getByText('Action required', { exact: true }).waitFor();
-    ok('E action_required shows reason and identity form', await p.getByText('Your BVN could not be matched. Please try NIN.').isVisible() && await p.getByRole('heading', { name: 'Identity verification' }).isVisible());
+    ok('E action_required shows reason and identity form', await p.getByText('Your BVN could not be matched. Please try NIN.').isVisible() && await p.getByRole('heading', { name: 'Select Verification Region' }).isVisible());
   }, { shot: 't5-action-required-desktop.png', axe: true });
   await statusCase('reverification', { status: 'reverification_required', currentStep: 'liveness' }, async (p) => {
     await p.getByText('Please verify your identity again').waitFor();
@@ -273,7 +273,7 @@ const file = (name, mimeType, buffer) => ({ name, mimeType, buffer });
   }, { shot: 't5-rejected-desktop.png', axe: true });
   await statusCase('rejected retry', { status: 'rejected', currentStep: 'identity', attemptsRemaining: 2, countryCode: 'NG' }, async (p) => {
     await p.getByRole('button', { name: 'Try again' }).click();
-    await p.getByRole('heading', { name: 'Identity verification' }).waitFor();
+    await p.getByRole('heading', { name: 'Select Verification Region' }).waitFor();
     ok('E rejected with retries lets the user try again at the backend step', true);
   });
   await statusCase('generic pending while step open', { status: 'pending', currentStep: 'profile' }, async (p) => {
@@ -364,10 +364,10 @@ const file = (name, mimeType, buffer) => ({ name, mimeType, buffer });
     });
     await p.goto(BASE + '/onboarding');
     await p.getByLabel(/BVN \(11 digits\)/).fill(BVN);
-    await p.getByRole('button', { name: 'Verify identity' }).click();
+    await p.getByRole('button', { name: /^Verify (BVN|NIN)$/ }).click();
     await p.getByText(/limit of verification attempts/).waitFor();
     ok('G 429 attempts message', true);
-    await p.getByRole('button', { name: 'Verify identity' }).click();
+    await p.getByRole('button', { name: /^Verify (BVN|NIN)$/ }).click();
     await p.getByText(/verification partner is unavailable/).waitFor();
     ok('G 503 provider message', true);
     await p.getByRole('button', { name: 'Previous' }).click();

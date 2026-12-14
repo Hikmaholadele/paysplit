@@ -75,7 +75,7 @@ export function PersonalDetailsForm({ profile, namesLocked, onSaved }: Props) {
   )
 
   return (
-    <Section title="Personal information" description="Your name must match your identity documents.">
+    <Section title="Personal details" description="Your name must match your identity documents.">
       <form noValidate onSubmit={submit} className="flex flex-col gap-5">
         {namesLocked && (
           <Alert tone="info" title="Your name is locked">

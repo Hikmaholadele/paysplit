@@ -10,8 +10,19 @@ const nairaFormatter = new Intl.NumberFormat('en-NG', {
   maximumFractionDigits: 2,
 })
 
-/** 85000000 -> "₦850,000.00" */
-export function formatNaira(kobo: number): string {
+const wholeNairaFormatter = new Intl.NumberFormat('en-NG', {
+  style: 'currency',
+  currency: 'NGN',
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 0,
+})
+
+/**
+ * "₦850,000.00". With { decimals: false }, whole-naira amounts drop the
+ * ".00" as in the designs ("₦850,000"); amounts with kobo keep them.
+ */
+export function formatNaira(kobo: number, options: { decimals?: boolean } = {}): string {
+  if (options.decimals === false && kobo % 100 === 0) return wholeNairaFormatter.format(kobo / 100)
   return nairaFormatter.format(kobo / 100)
 }
 

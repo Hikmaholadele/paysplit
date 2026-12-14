@@ -75,3 +75,11 @@ export function dateRangeErrors(from: string, to: string, today = lagosTodayIso(
   else if (from && to && isValidDate(from) && to < from) errors.to = 'The end date must be on or after the start date.'
   return errors
 }
+
+/** Type tabs for the history panel (documented values of `type`). */
+export const TYPE_TABS: { value: TxType; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'wallet', label: 'Wallet' },
+  { value: 'beneficiary', label: 'Beneficiary' },
+  { value: 'salary', label: 'Salary' },
+]

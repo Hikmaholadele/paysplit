@@ -104,3 +104,27 @@ export function formatPeriodLabel(period: string): string {
 export function lagosHour(now: Date = new Date()): number {
   return Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: LAGOS_TZ }).format(now))
 }
+
+const ordinal = (n: number) => {
+  const rem100 = n % 100
+  if (rem100 >= 11 && rem100 <= 13) return `${n}th`
+  return `${n}${({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th'}`
+}
+
+/** Today in Lagos as in the designs: { weekday: "Saturday", date: "December 25th, 2025" }. */
+export function greetingDate(now: Date = new Date()): { weekday: string; date: string } {
+  const parts = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: LAGOS_TZ }).formatToParts(now)
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? ''
+  return { weekday: get('weekday'), date: `${get('month')} ${ordinal(Number(get('day')))}, ${get('year')}` }
+}
+
+const tableDateFormatter = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: LAGOS_TZ })
+const tableTimeFormatter = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: LAGOS_TZ })
+
+/** Table date as in the Web Design: "Nov 21, 2025 | 12:00PM" (Lagos time). */
+export function formatTableDateTime(value: string): string {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return formatDate(value)
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return `${tableDateFormatter.format(date)} | ${tableTimeFormatter.format(date).replace(/\s/g, '')}`
+}

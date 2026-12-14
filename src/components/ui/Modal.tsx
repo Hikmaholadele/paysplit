@@ -11,6 +11,14 @@ interface ModalProps {
   /** Buttons shown in the footer, e.g. Cancel and Confirm. */
   footer?: ReactNode
   size?: 'sm' | 'md' | 'lg'
+  /** Centre the title, as in the designs' onboarding dialogs. */
+  centered?: boolean
+  /** Shown before the title, e.g. an avatar. */
+  leading?: ReactNode
+  /** "right" slides in as a side panel, as in the Web Design transaction details. */
+  placement?: 'center' | 'right'
+  /** Artwork above the title, e.g. the success badge. */
+  hero?: ReactNode
   children?: ReactNode
 }
 
@@ -20,7 +28,7 @@ const sizes = { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-2xl' }
  * Accessible dialog built on the native <dialog> element: focus moves into
  * it, focus is trapped, Escape closes it and focus returns to the opener.
  */
-export function Modal({ open, onClose, title, description, footer, size = 'md', children }: ModalProps) {
+export function Modal({ open, onClose, title, description, footer, size = 'md', centered = false, leading, placement = 'center', hero, children }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const descriptionId = useId()
@@ -46,13 +54,17 @@ export function Modal({ open, onClose, title, description, footer, size = 'md', 
         if (event.target === ref.current) onClose()
       }}
       className={cn(
-        'm-auto w-[calc(100%-2rem)] rounded-panel border border-border bg-surface p-0 text-ink backdrop:bg-black/60',
-        sizes[size],
+        'border border-border bg-surface p-0 text-ink backdrop:bg-black/60',
+        placement === 'right'
+          ? 'my-0 mr-0 ml-auto h-dvh max-h-dvh w-full max-w-md rounded-l-panel'
+          : cn('m-auto w-[calc(100%-2rem)] rounded-panel', sizes[size]),
       )}
     >
-      <div className="flex items-start gap-4 px-5 pt-5 sm:px-6 sm:pt-6">
-        <div className="flex-1">
-          <h2 id={titleId} className="text-lg font-semibold">
+      {hero}
+      <div className={cn('flex items-start gap-4 px-5 pt-5 sm:px-6 sm:pt-6', centered && 'bg-gradient-to-b from-subtle to-surface', !!leading && 'items-center')}>
+        {leading}
+        <div className={cn('flex-1', centered && 'pl-8 text-center')}>
+          <h2 id={titleId} className={cn('font-semibold', centered ? 'text-xl sm:text-2xl' : 'text-lg')}>
             {title}
           </h2>
           {description && (
