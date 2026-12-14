@@ -203,3 +203,10 @@ It checks the following:
 
 - [`docs/DEMO.md`](docs/DEMO.md): a 3–5 minute product demonstration script
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): frontend architecture and main technical decisions
+- 
+
+## Demo Video
+
+- Watch the PaySplit project walkthrough:
+https://drive.google.com/file/d/1LlMNZrdyhdmjHKyPnlxiKMp53PjrGdLO/view?usp=drivesdk
+
