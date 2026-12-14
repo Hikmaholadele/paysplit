@@ -7,9 +7,9 @@ import { Logo } from '../components/Logo'
  */
 export function AuthLayout() {
   return (
-    <div className="flex min-h-dvh flex-col bg-[radial-gradient(ellipse_at_top_right,#0d3a5c_0%,#0b1520_55%,#05080c_100%)]">
+    <div className="flex min-h-dvh flex-col bg-[radial-gradient(ellipse_at_top_right,var(--color-blue-850)_0%,#000_60%)]">
       <header className="mx-auto flex w-full max-w-7xl items-center px-4 py-5 sm:px-8">
-        <Link to="/login" aria-label="PaySplit home">
+        <Link to="/" aria-label="PaySplit home">
           <Logo inverted />
         </Link>
       </header>

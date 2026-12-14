@@ -1,6 +1,6 @@
 /** Circular progress indicator with the percentage in the middle. */
-export function ProgressRing({ percent, label, size = 72 }: { percent: number; label: string; size?: number }) {
-  const stroke = 7
+export function ProgressRing({ percent, label, size = 72, thickness = 7, tone = 'default' }: { percent: number; label: string; size?: number; thickness?: number; tone?: 'default' | 'soft' }) {
+  const stroke = thickness
   const radius = (size - stroke) / 2
   const circumference = 2 * Math.PI * radius
   const clamped = Math.max(0, Math.min(100, percent))
@@ -15,20 +15,20 @@ export function ProgressRing({ percent, label, size = 72 }: { percent: number; l
       style={{ width: size, height: size }}
     >
       <svg width={size} height={size} className="-rotate-90" aria-hidden="true">
-        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" strokeWidth={stroke} className="stroke-border" />
+        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" strokeWidth={stroke} className={tone === 'soft' ? 'stroke-brand-soft' : 'stroke-border'} />
         <circle
           cx={size / 2}
           cy={size / 2}
           r={radius}
           fill="none"
           strokeWidth={stroke}
-          strokeLinecap="round"
+          strokeLinecap={tone === 'soft' ? 'butt' : 'round'}
           strokeDasharray={circumference}
           strokeDashoffset={circumference * (1 - clamped / 100)}
-          className="stroke-primary transition-[stroke-dashoffset] duration-500"
+          className={`${tone === 'soft' ? 'stroke-brand' : 'stroke-primary'} transition-[stroke-dashoffset] duration-500`}
         />
       </svg>
-      <span className="absolute text-sm font-semibold text-ink" aria-hidden="true">
+      <span className={`absolute font-semibold text-ink ${size > 100 ? 'text-xl font-medium' : 'text-sm'}`} aria-hidden="true">
         {clamped}%
       </span>
     </div>

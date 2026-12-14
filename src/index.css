@@ -1,63 +1,101 @@
 @import 'tailwindcss';
 
 /*
- * PaySplit design tokens.
- *
- * Source of each value (none of these are official Figma style-guide tokens;
- * the style guide page could not be read because of Figma API limits):
- *   [sampled]  colour picked from rendered Figma screenshots of the web app.
- *   [adjusted] sampled colour darkened to meet WCAG 2.2 AA contrast.
- *   [chosen]   sensible value consistent with the designs.
+ * PaySplit design tokens, taken from the Style Guide "Colors" sheet
+ * (Black, White, Red/Green/Orange accents, Gray 50-850, Primary Blue 50-850).
+ *   [guide]    exact Style Guide value.
+ *   [guide+a11y] a darker step of the same Style Guide ramp, used where the
+ *              designed step fails WCAG 2.2 AA contrast for text.
+ *   [accent-dark] Style Guide accent hue darkened for text contrast; the
+ *              accent itself fails AA as text on white.
  */
 @theme {
-  /* Typography: the designs appear to use Inter. It is used when installed,
-     otherwise the system UI font. [chosen] */
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
-  /* Brand blue as seen on buttons, links and the active nav underline.
-     [sampled #33a7f5]. White text on it is only 2.6:1, so use it for
-     decoration (underlines, icons, progress), not for text or text-bearing buttons. */
-  --color-brand: #33a7f5;
-  --color-brand-soft: #eaf6fe; /* [chosen] tint for highlights and info surfaces */
+  /* Style Guide primary ramp [guide] */
+  --color-blue-50: #ebf6fe;
+  --color-blue-100: #d6edfd;
+  --color-blue-150: #c2e5fc;
+  --color-blue-200: #addcfb;
+  --color-blue-300: #85caf9;
+  --color-blue-400: #5cb9f7;
+  --color-blue-500: #33a7f5;
+  --color-blue-600: #2986c4;
+  --color-blue-700: #1f6493;
+  --color-blue-800: #144362;
+  --color-blue-850: #0f324a;
 
-  /* Primary actions and links. [adjusted from #33a7f5] 5:1 with white, 4.7:1 on canvas. */
-  --color-primary: #0773bb;
-  --color-primary-hover: #065f9a;
-  --color-primary-soft: #eaf6fe;
+  /* Style Guide gray ramp [guide] */
+  --color-gray-50: #f5f5f5;
+  --color-gray-100: #ebebeb;
+  --color-gray-150: #e1e1e1;
+  --color-gray-200: #d7d7d7;
+  --color-gray-300: #c2c2c2;
+  --color-gray-400: #aeaeae;
+  --color-gray-500: #9a9a9a;
+  --color-gray-600: #7c7c7c;
+  --color-gray-700: #5f5f5f;
+  --color-gray-800: #414141;
+  --color-gray-850: #323232;
+
+  /* Style Guide accents [guide]: decoration only (icons, dots, bars). */
+  --color-accent-red: #ff383c;
+  --color-accent-green: #34c759;
+  --color-accent-orange: #ff9538;
+
+  /* Brand blue (Blue 500): decoration, icons, underlines, progress, charts.
+     White text on it is 2.6:1, so text-bearing buttons use primary. [guide] */
+  --color-brand: #33a7f5;
+  --color-brand-soft: #ebf6fe; /* Blue 50 [guide] */
+
+  /* Primary actions and links: Blue 700, 6.4:1 with white. [guide+a11y] */
+  --color-primary: #1f6493;
+  --color-primary-hover: #144362; /* Blue 800 [guide] */
+  --color-primary-soft: #ebf6fe; /* Blue 50: inactive button fill [guide] */
 
   /* Surfaces */
-  --color-canvas: #f6f8fb; /* page background. [chosen] the design's #fbfdff, slightly greyer so white cards stand out */
-  --color-surface: #ffffff; /* cards, modals, inputs [sampled] */
-  --color-subtle: #f9f9f9; /* segmented control track, table header [sampled] */
-  --color-border: #e4e4e4; /* card and divider borders [sampled] */
-  --color-border-strong: #858e9f; /* form control borders [adjusted from #d0d5dd] 3:1 for WCAG 1.4.11 */
+  --color-canvas: #f7f7f7; /* White #F7F7F7 [guide] */
+  --color-surface: #ffffff;
+  --color-subtle: #f5f5f5; /* Gray 50 [guide] */
+  --color-border: #e1e1e1; /* Gray 150 [guide] */
+  --color-border-strong: #7c7c7c; /* Gray 600, 4.2:1 for form controls (WCAG 1.4.11) [guide] */
 
   /* Text */
-  --color-ink: #171918; /* headings and body [sampled] */
-  --color-label: #344054; /* form labels [sampled] */
-  --color-muted: #475467; /* secondary text [sampled] 7.7:1 */
-  --color-subtle-ink: #667085; /* placeholders and hints [sampled] 5:1 */
+  --color-ink: #000000; /* Black [guide] */
+  --color-label: #323232; /* Gray 850 [guide] */
+  --color-muted: #414141; /* Gray 800 [guide] */
+  --color-subtle-ink: #5f5f5f; /* Gray 700, 6.4:1 [guide+a11y: Gray 600 is 4.2:1] */
 
   /* Status */
-  --color-success: #2f7a40; /* success text [adjusted from #589e67] */
-  --color-success-soft: #eef5f0; /* success badge background [sampled] */
-  --color-positive: #15803d; /* incoming amounts [adjusted from #11b01e] */
-  --color-danger: #af4b4b; /* failed/error text [sampled] */
-  --color-danger-soft: #f7eded; /* failed badge background [sampled] */
-  --color-coral: #b2412f; /* outgoing amounts, destructive actions [adjusted from #c65948] */
-  --color-coral-hover: #93351f;
-  --color-warning: #8a5a00; /* pending text [chosen] */
-  --color-warning-soft: #fdf3e1; /* pending badge background [chosen] */
+  --color-success: #1e7a3a; /* [accent-dark] Green accent #34C759 */
+  --color-success-soft: #eaf9ee; /* Green accent at ~10% */
+  --color-positive: #1e7a3a; /* incoming amounts [accent-dark] */
+  --color-danger: #c4161b; /* [accent-dark] Red accent #FF383C */
+  --color-danger-soft: #ffebeb; /* Red accent at ~10% */
+  --color-coral: #c4161b; /* outgoing amounts, destructive actions [accent-dark] */
+  --color-coral-hover: #9b1115;
+  --color-warning: #8f4a00; /* [accent-dark] Orange accent #FF9538 */
+  --color-warning-soft: #fff4eb; /* Orange accent at ~10% */
 
-  /* Radii [chosen, matching the rounded look of the designs] */
+  /* Radii, measured from the Web Design frames */
   --radius-control: 0.625rem; /* buttons, inputs: 10px */
   --radius-card: 1rem; /* cards: 16px */
-  --radius-panel: 1.5rem; /* large page containers and modals: 24px */
+  --radius-panel: 1.5rem; /* page containers and modals: 24px */
 }
 
 @layer base {
   html {
     -webkit-font-smoothing: antialiased;
+  }
+  /* Signed-in shell: keep focused controls and scrolled-to sections clear of the
+     sticky header (4rem) and, below md, the floating bottom tab bar. */
+  html:has([data-app-shell]) {
+    scroll-padding-top: 5rem;
+  }
+  @media (width < 48rem) {
+    html:has([data-app-shell]) {
+      scroll-padding-bottom: 7rem;
+    }
   }
   body {
     @apply bg-canvas font-sans text-ink;

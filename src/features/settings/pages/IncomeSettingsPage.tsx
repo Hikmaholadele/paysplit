@@ -5,7 +5,6 @@ import { Section } from '../../../components/ui/Card'
 import { Select } from '../../../components/ui/Select'
 import { Alert, ErrorState, Skeleton } from '../../../components/ui/States'
 import { TextInput } from '../../../components/ui/TextInput'
-import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
 import { useResource } from '../../../hooks/useResource'
 import { formatNaira, nairaToKobo } from '../../../utils/money'
 import { dashboardApi } from '../../dashboard/api'
@@ -27,11 +26,10 @@ function koboToInput(kobo: number | null): string {
 
 /** Salary income source (GET / PUT /setup/income): employer, expected monthly salary and payday. */
 export function IncomeSettingsPage() {
-  useDocumentTitle('Salary income')
   const income = useResource(loadIncome)
 
   return (
-    <Section title="Salary income" description="Your employer, expected monthly salary and usual payday.">
+    <Section title="Salary Income Source" description="Your employer, expected monthly salary and usual payday.">
       {income.data === undefined && income.loading ? (
         <div role="status" aria-label="Loading your income details">
           <Skeleton className="h-64" />

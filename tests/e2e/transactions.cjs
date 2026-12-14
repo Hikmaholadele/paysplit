@@ -92,14 +92,14 @@ const settle = (p) => p.waitForTimeout(600);
     await p.getByRole('link', { name: 'Salary credit — Acme Ltd' }).first().waitFor();
     const t = await main(p);
     ok('A placeholder replaced', !t.includes('Task 10'));
-    ok('A rows: description, reference, type, category, status, signed amounts', t.includes('PSX1000') && t.includes('Salary') && t.includes('Family Support') && t.includes('Successful') && t.includes('Pending') && /\+\s*(Received\s*)?₦10,000\.00/.test(t) && /−\s*(Sent\s*)?₦20,000\.00/.test(t));
+    ok('A rows: description, reference, type, category, status, signed amounts', t.includes('PSX1000') && t.includes('Salary') && t.includes('Family Support') && t.includes('Success') && t.includes('Pending') && /\+\s*(Received\s*)?₦10,000\.00/.test(t) && /−\s*(Sent\s*)?₦20,000\.00/.test(t));
     ok('A default query', JSON.stringify(lastQ(p)) === JSON.stringify({ page: '1', limit: '20', type: 'all', direction: 'all' }), JSON.stringify(lastQ(p)));
-    ok('A total shown', t.includes('45 transactions'));
+    ok('A total shown', t.includes('Showing 20 of 45 activity entries'));
     await p.screenshot({ path: SHOT + 't10-list-desktop.png', fullPage: true });
     await axeCheck(p, 'transactions page');
     // pagination
     await p.getByRole('button', { name: 'Next' }).click();
-    await p.getByText('Page 2 of 3').waitFor();
+    await p.locator('[aria-current="page"][aria-label="Page 2 of 3"]').waitFor();
     await settle(p);
     ok('E page 2 in URL and request', urlQ(p).page === '2' && lastQ(p).page === '2', JSON.stringify([urlQ(p), lastQ(p)]));
     // search resets page
@@ -118,13 +118,14 @@ const settle = (p) => p.waitForTimeout(600);
     await settle(p);
     ok('C type salary only incoming', lastQ(p).type === 'salary' && !(await p.locator('table').innerText()).includes('−₦'));
     await p.getByRole('tab', { name: 'All', exact: true }).click();
+    if (!(await p.getByRole('combobox', { name: 'Direction' }).isVisible())) await p.getByRole('button', { name: /^Filters/ }).click();
     await p.getByRole('combobox', { name: 'Direction' }).selectOption('out');
     await settle(p);
     ok('C direction out', lastQ(p).direction === 'out' && !(await p.locator('table').innerText()).includes('+₦'));
     await p.getByRole('combobox', { name: 'Direction' }).selectOption('all');
     await p.getByRole('combobox', { name: 'Status' }).selectOption('failed');
     await settle(p);
-    ok('C status failed', lastQ(p).status === 'failed' && (await p.locator('table').innerText()).includes('Failed') && !(await p.locator('table').innerText()).includes('Successful'));
+    ok('C status failed', lastQ(p).status === 'failed' && (await p.locator('table').innerText()).includes('Failed') && !(await p.locator('table').innerText()).includes('Success'));
     // combination + page reset
     await p.getByRole('combobox', { name: 'Status' }).selectOption('success');
     await p.getByRole('tab', { name: 'Beneficiary' }).click();
@@ -137,7 +138,7 @@ const settle = (p) => p.waitForTimeout(600);
     await settle(p);
     ok('D clear filters resets URL', p.url().endsWith('/transactions'));
     await p.getByRole('button', { name: 'Next' }).click();
-    await p.getByText('Page 2 of 3').waitFor();
+    await p.locator('[aria-current="page"][aria-label="Page 2 of 3"]').waitFor();
     await p.getByLabel('From', { exact: true }).fill('2026-12-10');
     await settle(p);
     const before = calls(p, 'GET /transactions').length;
@@ -148,7 +149,7 @@ const settle = (p) => p.waitForTimeout(600);
     await settle(p);
     const dq = lastQ(p);
     ok('D valid range sent as YYYY-MM-DD, page reset', dq.from === '2026-12-10' && dq.to === '2026-12-12' && dq.page === '1' && !urlQ(p).page, JSON.stringify(dq));
-    ok('D range results', (await main(p)).includes('6 transactions match your filters'), (await main(p)).match(/\d+ transactions?[^\n]*/)?.[0]);
+    ok('D range results', (await main(p)).includes('Showing 6 of 6 activity entries matching your filters'), (await main(p)).match(/Showing[^\n]*/)?.[0]);
     await p.getByLabel('From', { exact: true }).fill('2099-01-01');
     await settle(p);
     ok('D future start rejected', (await main(p)).includes('The start date cannot be in the future.') && urlQ(p).from === '2026-12-10');
@@ -160,7 +161,7 @@ const settle = (p) => p.waitForTimeout(600);
   {
     const p = await setup(b, backend());
     await p.goto(BASE + '/transactions?direction=out&search=to&page=2');
-    await p.getByText('Page 2 of').waitFor();
+    await p.locator('[aria-current="page"][aria-label^="Page 2 of"]').waitFor();
     const link = p.locator('table').getByRole('link').first();
     const name = (await link.innerText()).trim();
     await link.click();
@@ -176,7 +177,7 @@ const settle = (p) => p.waitForTimeout(600);
     await p.screenshot({ path: SHOT + 't10-receipt-print.png', fullPage: true });
     await p.emulateMedia({ media: 'screen' });
     await p.getByRole('link', { name: 'Back to transactions' }).click();
-    await p.getByText('Page 2 of').waitFor();
+    await p.locator('[aria-current="page"][aria-label^="Page 2 of"]').waitFor();
     const u = urlQ(p);
     ok('F back keeps filters and page', u.direction === 'out' && u.search === 'to' && u.page === '2' && (await p.getByRole('combobox', { name: 'Direction' }).inputValue()) === 'out' && (await p.getByRole('searchbox').inputValue()) === 'to');
     await p.goto(BASE + '/transactions/nope');
@@ -190,23 +191,23 @@ const settle = (p) => p.waitForTimeout(600);
     const p = await setup(b, backend());
     await p.goto(BASE + '/transactions');
     await p.getByRole('link', { name: 'Salary credit — Acme Ltd' }).first().waitFor();
-    const [dl] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Export CSV' }).click()]);
+    const [dl] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Export Statement CSV' }).click()]);
     const body = fs.readFileSync(await dl.path(), 'utf8');
     ok('G export without filters: only documented params', JSON.stringify(lastQ(p, 'GET /transactions/export')) === JSON.stringify({ type: 'all', direction: 'all' }), JSON.stringify(lastQ(p, 'GET /transactions/export')));
     ok('G CSV saved as returned (46 lines) with fallback filename', body.split('\n').length === 46 && body.startsWith('reference,type') && /^paysplit-transactions-\d{4}-\d{2}-\d{2}\.csv$/.test(dl.suggestedFilename()), dl.suggestedFilename());
     ok('G export uses auth header', calls(p, 'GET /transactions/export').pop().headers.authorization === 'Bearer ACCESS');
     await p.getByText(/Your statement was downloaded as/).waitFor();
     await p.goto(BASE + '/transactions?type=wallet&status=failed&from=2026-11-20&to=2026-12-13&search=wallet');
-    await p.getByText('match your filters').waitFor();
-    const [dl2] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Export CSV' }).click()]);
+    await p.getByText('matching your filters').waitFor();
+    const [dl2] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Export Statement CSV' }).click()]);
     const q = lastQ(p, 'GET /transactions/export');
     ok('G export keeps active filters, no page/limit', q.type === 'wallet' && q.status === 'failed' && q.from === '2026-11-20' && q.to === '2026-12-13' && q.search === 'wallet' && !q.page && !q.limit, JSON.stringify(q));
     ok('G filename reflects dates', dl2.suggestedFilename() === 'paysplit-transactions-2026-11-20-to-2026-12-13.csv', dl2.suggestedFilename());
     await p.context().close();
     const p2 = await setup(b, backend({ disposition: true }));
     await p2.goto(BASE + '/transactions');
-    await p2.getByRole('button', { name: 'Export CSV' }).waitFor();
-    const [dl3] = await Promise.all([p2.waitForEvent('download'), p2.getByRole('button', { name: 'Export CSV' }).click()]);
+    await p2.getByRole('button', { name: 'Export Statement CSV' }).waitFor();
+    const [dl3] = await Promise.all([p2.waitForEvent('download'), p2.getByRole('button', { name: 'Export Statement CSV' }).click()]);
     ok('G API filename used when exposed', dl3.suggestedFilename() === 'statement-from-api.csv', dl3.suggestedFilename());
     await p2.context().close();
     for (const [label, fail, text] of [['500', [500, { message: 'boom' }], 'PaySplit is having trouble right now'], ['422 with code', [422, { code: 'INVALID_RANGE', message: 'Date range too large.' }], 'Date range too large.']]) {
@@ -214,7 +215,7 @@ const settle = (p) => p.waitForTimeout(600);
       await p3.goto(BASE + '/transactions');
       await p3.getByRole('link', { name: 'Salary credit — Acme Ltd' }).first().waitFor();
       let downloaded = false; p3.on('download', () => { downloaded = true; });
-      await p3.getByRole('button', { name: 'Export CSV' }).click();
+      await p3.getByRole('button', { name: 'Export Statement CSV' }).click();
       await p3.getByText(text, { exact: false }).waitFor();
       ok(`G export failure (${label}) shows error, no file`, !downloaded && (await p3.getByRole('alert').count()) > 0);
       if (label === '500') await p3.screenshot({ path: SHOT + 't10-export-error-desktop.png' });
@@ -226,12 +227,12 @@ const settle = (p) => p.waitForTimeout(600);
   {
     const p = await setup(b, backend({ empty: true }));
     await p.goto(BASE + '/transactions');
-    await p.getByText('No transactions yet').waitFor();
+    await p.getByText('No Transaction Yet').waitFor();
     ok('H empty state', true);
     await p.goto(BASE + '/transactions?search=nothing');
     await p.getByText('No transactions match').waitFor();
     await p.getByRole('button', { name: 'Clear filters' }).last().click();
-    await p.getByText('No transactions yet').waitFor();
+    await p.getByText('No Transaction Yet').waitFor();
     ok('H no-match with clear', p.url().endsWith('/transactions') && (await p.getByRole('searchbox').inputValue()) === '');
     await p.context().close();
     const p2 = await setup(b, backend({ listFail: 2 }));
@@ -263,19 +264,42 @@ const settle = (p) => p.waitForTimeout(600);
     await p.context().close();
   }
 
-  // J: mobile
+  // J: mobile (rows open the details drawer; receipt page from there)
   {
     const p = await setup(b, backend(), { width: 390, height: 844 });
     await p.goto(BASE + '/transactions');
-    await p.locator('a:has-text("Salary credit") >> visible=true').first().waitFor();
+    await p.locator('button:has-text("Salary credit") >> visible=true').first().waitFor();
     ok('J mobile list stacked, no overflow', !(await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) && !(await p.locator('table').isVisible()));
     await p.screenshot({ path: SHOT + 't10-list-mobile.png', fullPage: true });
     await axeCheck(p, 'mobile list');
-    await p.locator('a:has-text("Transfer to Funke") >> visible=true').first().click();
+    await p.locator('button:has-text("Transfer to Funke") >> visible=true').first().click();
+    const dr = p.getByRole('dialog', { name: 'Transaction Details' });
+    await dr.getByText('Total Disbursed Amount').waitFor();
+    ok('J drawer shows amount and details', (await dr.innerText()).includes('Settlement Reference'));
+    ok('J mobile drawer no overflow', !(await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)));
+    await p.screenshot({ path: SHOT + 't10-drawer-mobile.png' });
+    await axeCheck(p, 'mobile drawer');
+    await dr.getByRole('link', { name: 'Open receipt' }).click();
     await p.getByRole('button', { name: 'Print receipt' }).waitFor();
     ok('J mobile detail no overflow', !(await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)));
     await p.screenshot({ path: SHOT + 't10-detail-mobile.png', fullPage: true });
     await axeCheck(p, 'mobile detail');
+    await p.context().close();
+  }
+
+  // K: desktop drawer from the row chevron, closes with Escape
+  {
+    const p = await setup(b, backend());
+    await p.goto(BASE + '/transactions');
+    await p.getByRole('button', { name: 'View details of Salary credit — Acme Ltd' }).first().click();
+    const dr = p.getByRole('dialog', { name: 'Transaction Details' });
+    await dr.getByText('Total Amount Received').waitFor();
+    ok('K drawer loads GET /transactions/{id}', calls(p, 'GET /transactions/t1').length > 0 && p.url().endsWith('/transactions'));
+    await p.screenshot({ path: SHOT + 't10-drawer-desktop.png' });
+    await axeCheck(p, 'desktop drawer');
+    await p.keyboard.press('Escape');
+    await dr.waitFor({ state: 'hidden' });
+    ok('K drawer closes with Escape', true);
     await p.context().close();
   }
 

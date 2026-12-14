@@ -41,7 +41,14 @@ function readWallets(source: unknown): WalletBalance[] {
     const name = pickString(item, ['name', 'walletName'])
     const balance = pickNumber(item, ['balance', 'balance.available', 'amount'])
     if (!name || balance === null) return []
-    return [{ id: pickString(item, ['id']) ?? `${name}-${index}`, name, balance, colour: pickString(item, ['accentColor', 'color', 'colour']) }]
+    return [{
+      id: pickString(item, ['id']) ?? `${name}-${index}`,
+      apiId: pickString(item, ['id']),
+      name,
+      balance,
+      colour: pickString(item, ['accentColor', 'color', 'colour']),
+      category: pickString(item, ['category.name', 'categoryName', 'category']),
+    }]
   })
 }
 
@@ -58,6 +65,7 @@ export function parseSummary(body: unknown): DashboardSummary {
     walletCount: pickNumber(s, ['wallets.count']) ?? (pickArray(s, ['wallets.items', 'wallets.list', 'wallets', 'walletBalances']) ? wallets.length : null),
     wallets,
     beneficiaryTransfersTotal: pickNumber(s, ['partition.beneficiariesTotal', 'partition.beneficiaries', 'beneficiaryTransfers.total', 'beneficiaryTransfers', 'beneficiaries.total', 'beneficiariesTotal', 'totalBeneficiaryTransfers']),
+    partitionWallets: pickNumber(s, ['partition.walletsTotal', 'partition.wallets', 'partition.walletAllocations']),
     salaryRemaining: pickNumber(s, ['partition.salaryRemaining', 'partition.remaining', 'salaryRemaining']),
     nextSplitRunDate: pickString(s, ['nextSplitRun.date', 'nextSplitRun.expectedAt', 'nextSplitRun.scheduledFor', 'nextSplitRun.expectedDate', 'nextSplitRun']),
     nextSplitFundStatus: pickString(s, ['nextSplitRun.fundStatus', 'nextSplitRun.status']),

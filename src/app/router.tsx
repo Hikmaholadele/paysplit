@@ -17,11 +17,8 @@ import { TransactionsPage } from '../features/transactions/pages/TransactionsPag
 import { WalletDetailPage } from '../features/wallets/pages/WalletDetailPage'
 import { OnboardingPage } from '../features/onboarding/pages/OnboardingPage'
 import { NotificationsPage } from '../features/notifications/pages/NotificationsPage'
-import { IncomeSettingsPage } from '../features/settings/pages/IncomeSettingsPage'
-import { NotificationSettingsPage } from '../features/settings/pages/NotificationSettingsPage'
 import { ProfileSettingsPage } from '../features/settings/pages/ProfileSettingsPage'
-import { SecuritySettingsPage } from '../features/settings/pages/SecuritySettingsPage'
-import { SettingsLayout } from '../features/settings/pages/SettingsLayout'
+import { AnalyticsPage } from '../features/analytics/AnalyticsPage'
 import { AppLayout } from '../layouts/AppLayout'
 import { AuthLayout } from '../layouts/AuthLayout'
 import { NotFoundPage } from './NotFoundPage'
@@ -76,17 +73,10 @@ export const router = createBrowserRouter([
               { path: 'destinations/beneficiaries/:id', element: <BeneficiaryDetailPage /> },
               { path: 'split-rules', element: <SplitRulesPage /> },
               { path: 'split-rules/:id', element: <RuleDetailPage /> },
-              {
-                path: 'settings',
-                element: <SettingsLayout />,
-                children: [
-                  { index: true, element: <Navigate to="profile" replace /> },
-                  { path: 'profile', element: <ProfileSettingsPage /> },
-                  { path: 'income', element: <IncomeSettingsPage /> },
-                  { path: 'notifications', element: <NotificationSettingsPage /> },
-                  { path: 'security', element: <SecuritySettingsPage /> },
-                ],
-              },
+              // One "Profile & Setting" page (Web Design); section URLs scroll to their section.
+              { path: 'settings', element: <Navigate to="/settings/profile" replace /> },
+              { path: 'settings/:section', element: <ProfileSettingsPage /> },
+              { path: 'analytics', element: <AnalyticsPage /> },
               { path: 'notifications', element: <NotificationsPage /> },
               // Development-only component gallery; removed from production builds.
               ...(import.meta.env.DEV

@@ -1,20 +1,22 @@
-import { Download, Receipt, Search } from 'lucide-react'
+import { Receipt, Search, Share, SlidersHorizontal } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { ensureApiError } from '../../../api/errors'
 import { PageHeader } from '../../../components/PageHeader'
 import { Button } from '../../../components/ui/Button'
-import { Card } from '../../../components/ui/Card'
+import { ActivityPanel } from '../../../components/ui/ActivityPanel'
+import { showingText } from '../../../utils/showing'
+import { Tabs } from '../../../components/ui/Tabs'
 import { Pagination } from '../../../components/ui/Pagination'
 import { Alert, EmptyState, ErrorState, Skeleton } from '../../../components/ui/States'
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue'
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
 import { useResource } from '../../../hooks/useResource'
-import { cn } from '../../../utils/cn'
 import { EXPORT_ROW_LIMIT, saveFile, transactionsApi, TX_PAGE_SIZE } from '../api'
+import { TransactionDrawer } from '../components/TransactionDrawer'
 import { TransactionFiltersBar } from '../components/TransactionFiltersBar'
 import { TransactionTable } from '../components/TransactionTable'
-import { hasActiveFilters, readFilters, writeFilters } from '../filters'
+import { hasActiveFilters, readFilters, TYPE_TABS, writeFilters } from '../filters'
 import { exportError, listError } from '../messages'
 import type { TxFilters } from '../types'
 
@@ -75,16 +77,18 @@ export function TransactionsPage() {
   }
 
   const filtered = hasActiveFilters(filters)
+  const advancedCount = [filters.direction !== 'all', filters.status !== '', filters.from !== '', filters.to !== ''].filter(Boolean).length
+  const [showMore, setShowMore] = useState(advancedCount > 0)
+  const [openId, setOpenId] = useState<string | null>(null)
   const overLimit = data?.total != null && data.total > EXPORT_ROW_LIMIT
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Transactions"
-        description="Salary credits, wallet allocations and beneficiary transfers."
         actions={
-          <Button variant="secondary" leftIcon={<Download className="size-4" aria-hidden="true" />} loading={exporting} onClick={handleExport}>
-            Export CSV
+          <Button size="lg" leftIcon={<Share className="size-4" aria-hidden="true" />} loading={exporting} onClick={handleExport}>
+            Export Statement CSV
           </Button>
         }
       />
@@ -102,91 +106,110 @@ export function TransactionsPage() {
         </Alert>
       )}
 
-      <TransactionFiltersBar
-        filters={filters}
-        query={query}
-        onQueryChange={setQuery}
-        onChange={(changes) => {
-          if (changes.search !== undefined) setQuery(changes.search)
-          update(changes)
-        }}
-      />
-
-      <section aria-labelledby="history-heading" className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="history-heading" className="text-lg font-medium text-ink">
-            History
-          </h2>
-          <p className="text-sm text-muted" aria-live="polite">
-            {data?.total != null ? `${data.total.toLocaleString('en-NG')} ${data.total === 1 ? 'transaction' : 'transactions'}${filtered ? ' match your filters' : ''}` : ''}
-          </p>
-        </div>
-        <p className="text-xs text-subtle-ink">
-          Export CSV downloads the transactions that match these filters, up to {EXPORT_ROW_LIMIT.toLocaleString('en-NG')} rows.
+      <div className="rounded-[2rem] border border-border bg-surface p-2 sm:p-3">
+        <ActivityPanel
+          id="history-heading"
+          title="Transaction & Splits History"
+          search={{ value: query, onChange: setQuery, label: 'Search transactions by reference, name, narration or category' }}
+          filters={
+            <>
+              <Tabs items={TYPE_TABS} value={filters.type} onChange={(type) => update({ type })} label="Transaction type" controls="history-panel" className="bg-surface" />
+              <Button
+                variant="secondary"
+                size="sm"
+                leftIcon={<SlidersHorizontal className="size-4" aria-hidden="true" />}
+                aria-expanded={showMore}
+                aria-controls="more-filters"
+                onClick={() => setShowMore((open) => !open)}
+              >
+                Filters{advancedCount > 0 ? ` (${advancedCount})` : ''}
+              </Button>
+            </>
+          }
+          summary={data && data.items.length > 0 ? `${showingText(data.items.length, data.total, 'activity entries')}${filtered ? ' matching your filters' : ''}` : ''}
+          pagination={
+            data && data.items.length > 0 ? (
+              <Pagination
+                label="Transaction pages"
+                page={page}
+                hasNext={data.hasNext}
+                total={data.total}
+                pageSize={TX_PAGE_SIZE}
+                loading={loading}
+                onChange={(next) => {
+                  setParams(writeFilters(readFilters(new URLSearchParams(window.location.search)).filters, next))
+                  window.scrollTo({ top: 0 })
+                }}
+              />
+            ) : null
+          }
+          busy={loading && !!data}
+        >
+          <div id="history-panel" className="flex flex-col gap-2">
+            {showMore && (
+              <TransactionFiltersBar
+                filters={filters}
+                query={query}
+                onQueryChange={setQuery}
+                onChange={(changes) => {
+                  if (changes.search !== undefined) setQuery(changes.search)
+                  update(changes)
+                }}
+              />
+            )}
+            {loading && !data ? (
+              <div className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4" role="status" aria-label="Loading transactions">
+                {[0, 1, 2, 3].map((i) => (
+                  <Skeleton key={i} className="h-12" />
+                ))}
+              </div>
+            ) : error && !data ? (
+              <div className="rounded-2xl border border-border bg-surface">
+                <ErrorState title="We could not load your transactions" description={listError(error)} onRetry={reload} />
+              </div>
+            ) : data && data.items.length === 0 ? (
+              <div className="rounded-2xl border border-border bg-surface">
+                {filtered ? (
+                  <EmptyState
+                    icon={<Search className="size-6" />}
+                    title="No transactions match"
+                    description="Try a different search, filter or date range."
+                    action={
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => {
+                          setQuery('')
+                          setParams(new URLSearchParams(), { replace: true })
+                        }}
+                      >
+                        Clear filters
+                      </Button>
+                    }
+                  />
+                ) : (
+                  <EmptyState icon={<Receipt className="size-6" />} title="No Transaction Yet" description="Salary credits, wallet allocations and beneficiary transfers will appear here." />
+                )}
+              </div>
+            ) : data ? (
+              <>
+                {error && (
+                  <p role="alert" className="px-2 text-sm text-danger">
+                    These results could not be refreshed. Showing the previous results.
+                  </p>
+                )}
+                <TransactionTable caption="Transaction history" rows={data.items} backLabel="Back to transactions" onOpen={(tx) => setOpenId(tx.detailId)} />
+              </>
+            ) : null}
+          </div>
+        </ActivityPanel>
+        <p className="px-3 pt-3 pb-1 text-xs text-subtle-ink">
+          Export downloads the transactions that match these filters as CSV, up to {EXPORT_ROW_LIMIT.toLocaleString('en-NG')} rows.
           {overLimit && ` Only the first ${EXPORT_ROW_LIMIT.toLocaleString('en-NG')} of ${data.total?.toLocaleString('en-NG')} will be included; narrow the dates to export the rest.`}
         </p>
+      </div>
 
-        {loading && !data ? (
-          <div className="flex flex-col gap-3" role="status" aria-label="Loading transactions">
-            {[0, 1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-14 rounded-card" />
-            ))}
-          </div>
-        ) : error && !data ? (
-          <Card>
-            <ErrorState title="We could not load your transactions" description={listError(error)} onRetry={reload} />
-          </Card>
-        ) : data && data.items.length === 0 ? (
-          <Card>
-            {filtered ? (
-              <EmptyState
-                icon={<Search className="size-6" />}
-                title="No transactions match"
-                description="Try a different search, filter or date range."
-                action={
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => {
-                      setQuery('')
-                      setParams(new URLSearchParams(), { replace: true })
-                    }}
-                  >
-                    Clear filters
-                  </Button>
-                }
-              />
-            ) : (
-              <EmptyState
-                icon={<Receipt className="size-6" />}
-                title="No transactions yet"
-                description="Salary credits, wallet allocations and beneficiary transfers will appear here."
-              />
-            )}
-          </Card>
-        ) : data ? (
-          <div className={cn('flex flex-col gap-4', loading && 'opacity-60')} aria-busy={loading || undefined}>
-            {error && (
-              <p role="alert" className="text-sm text-danger">
-                These results could not be refreshed. Showing the previous results.
-              </p>
-            )}
-            <TransactionTable caption="Transaction history" rows={data.items} backLabel="Back to transactions" />
-            <Pagination
-              label="Transaction pages"
-              page={page}
-              hasNext={data.hasNext}
-              total={data.total}
-              pageSize={TX_PAGE_SIZE}
-              loading={loading}
-              onChange={(next) => {
-                setParams(writeFilters(readFilters(new URLSearchParams(window.location.search)).filters, next))
-                window.scrollTo({ top: 0 })
-              }}
-            />
-          </div>
-        ) : null}
-      </section>
+      <TransactionDrawer id={openId} onClose={() => setOpenId(null)} backLabel="Back to transactions" />
     </div>
   )
 }

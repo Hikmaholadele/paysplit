@@ -88,7 +88,7 @@ export function PreferencesForm({ saved, onSaved }: Props) {
                           <span className="sr-only">{`${channel.label}, ${category.label}: not available`}</span>
                         </span>
                       ) : (
-                        <label className="inline-grid size-10 cursor-pointer place-items-center rounded-control hover:bg-subtle">
+                        <label className={cn('relative inline-flex h-7 w-12 cursor-pointer items-center rounded-full p-0.5 transition-colors', value ? 'bg-primary' : 'bg-gray-600', changed && 'ring-2 ring-warning ring-offset-2', 'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary')}>
                           <input
                             type="checkbox"
                             role="switch"
@@ -96,8 +96,9 @@ export function PreferencesForm({ saved, onSaved }: Props) {
                             disabled={saving}
                             onChange={(event) => toggle(channel.key, category.key, event.target.checked)}
                             aria-label={`${channel.label}: ${category.label}`}
-                            className={cn('size-5 cursor-pointer accent-primary', changed && 'outline-2 outline-offset-2 outline-warning')}
+                            className="peer absolute inset-0 size-full cursor-pointer appearance-none rounded-full opacity-0"
                           />
+                          <span aria-hidden="true" className={cn('pointer-events-none size-6 rounded-full bg-white shadow transition-transform', value && 'translate-x-5')} />
                         </label>
                       )}
                     </td>

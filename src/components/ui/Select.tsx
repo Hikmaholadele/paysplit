@@ -6,6 +6,7 @@ import { controlClasses, Field, type FieldProps } from './Field'
 export interface SelectOption {
   value: string
   label: string
+  disabled?: boolean
 }
 
 export interface SelectProps extends FieldProps, Omit<SelectHTMLAttributes<HTMLSelectElement>, 'size'> {
@@ -23,7 +24,7 @@ export function Select({ label, hint, error, required, hideLabel, id, options, p
           <select {...fieldProps} {...props} className={cn(controlClasses, 'appearance-none pr-10', className)}>
             {placeholder !== undefined && <option value="">{placeholder}</option>}
             {options.map((option) => (
-              <option key={option.value} value={option.value}>
+              <option key={option.value} value={option.value} disabled={option.disabled}>
                 {option.label}
               </option>
             ))}

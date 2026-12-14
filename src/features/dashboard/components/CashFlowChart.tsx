@@ -1,9 +1,7 @@
-import { ChartColumn, Table2 } from 'lucide-react'
+import { ChartColumn, ChevronDown, Table2 } from 'lucide-react'
 import { useCallback, useId, useState } from 'react'
 import { Button } from '../../../components/ui/Button'
-import { Section } from '../../../components/ui/Card'
 import { EmptyState, ErrorState, Skeleton } from '../../../components/ui/States'
-import { Tabs } from '../../../components/ui/Tabs'
 import { useResource } from '../../../hooks/useResource'
 import { cn } from '../../../utils/cn'
 import { formatNaira } from '../../../utils/money'
@@ -11,42 +9,90 @@ import { dashboardApi } from '../api'
 import type { CashFlow, CashFlowBucket, CashFlowRange } from '../types'
 
 const RANGES: Array<{ value: CashFlowRange; label: string }> = [
-  { value: '9m', label: '9 months' },
-  { value: '6m', label: '6 months' },
-  { value: '30d', label: '30 days' },
+  { value: '9m', label: 'Last 9 months' },
+  { value: '6m', label: 'Last 6 months' },
+  { value: '30d', label: 'Last 30 days' },
 ]
 
 const compact = new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', notation: 'compact', maximumFractionDigits: 1 })
 const short = (kobo: number) => compact.format(kobo / 100)
 
 /**
- * "Salary Allocation & Split Cash Flow" (GET /dashboard/cash-flow).
- * Bars are plain HTML: income above the line, money sent to wallets and
- * beneficiaries below it. Each period is a focusable button with its
- * figures in the accessible name and a tooltip; a table view lists all
- * values for screen reader and keyboard users.
+ * "Salary Allocation & Split Cash Flow" (GET /dashboard/cash-flow), styled
+ * as the Figma chart: money moved to wallets rises above a dashed zero line
+ * in blue, money sent to beneficiaries falls below it in black, and the
+ * headline is the salary received in the chosen period. Each period is a
+ * focusable button with its figures in the accessible name and a tooltip;
+ * a table view lists all values for screen reader and keyboard users.
  */
 export function CashFlowChart({ range, onRangeChange }: { range: CashFlowRange; onRangeChange: (range: CashFlowRange) => void }) {
   const [showTable, setShowTable] = useState(false)
   const load = useCallback(() => dashboardApi.cashFlow(range), [range])
   const { data, error, loading, reload } = useResource(load)
+  const selectId = useId()
+  const income = data ? data.buckets.reduce((sum, b) => sum + b.income, 0) : null
 
   return (
-    <Section
-      title="Salary allocation and split cash flow"
-      description={range === '30d' ? 'Daily, last 30 days (Lagos time)' : `Monthly, last ${range === '9m' ? '9' : '6'} months`}
-      actions={<Tabs items={RANGES} value={range} onChange={onRangeChange} label="Cash flow period" />}
-    >
+    <section aria-labelledby={`${selectId}-title`} className="flex flex-col gap-4 rounded-3xl p-4 sm:p-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h2 id={`${selectId}-title`} className="text-lg text-ink">
+            Salary Allocation &amp; Split Cash Flow
+          </h2>
+          <p className="mt-2 flex flex-wrap items-baseline gap-2">
+            <span className="text-3xl font-medium tracking-tight text-ink tabular-nums">{income === null ? '—' : formatNaira(income)}</span>
+            <span className="text-xs text-muted">salary received, {range === '30d' ? 'daily' : 'monthly'} (Lagos time)</span>
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-4 sm:ml-auto sm:justify-end">
+          {data && <Legend breakdown={data.hasBreakdown} />}
+          <label htmlFor={selectId} className="sr-only">
+            Cash flow period
+          </label>
+          <span className="relative">
+            <select
+              id={selectId}
+              value={range}
+              onChange={(event) => onRangeChange(event.target.value as CashFlowRange)}
+              className="h-10 appearance-none rounded-control border border-border bg-subtle pr-9 pl-3.5 text-sm text-ink"
+            >
+              {RANGES.map((r) => (
+                <option key={r.value} value={r.value}>
+                  {r.label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute inset-y-0 right-3 my-auto size-4 text-muted" aria-hidden="true" />
+          </span>
+        </div>
+      </div>
       {loading && !data ? (
         <div role="status" aria-label="Loading cash flow">
-          <Skeleton className="h-64" />
+          <Skeleton className="h-72" />
         </div>
       ) : error && !data ? (
         <ErrorState className="py-8" title="We could not load your cash flow" description="The rest of your dashboard is unaffected." onRetry={reload} />
       ) : data ? (
         <CashFlowBody data={data} showTable={showTable} onToggleTable={() => setShowTable((v) => !v)} updating={loading} />
       ) : null}
-    </Section>
+    </section>
+  )
+}
+
+function Legend({ breakdown }: { breakdown: boolean }) {
+  return (
+    <ul className="flex flex-wrap gap-4 text-sm text-ink" aria-label="Legend">
+      {breakdown && (
+        <li className="flex items-center gap-2">
+          <span className="size-2 rounded-full bg-brand" aria-hidden="true" />
+          Wallets
+        </li>
+      )}
+      <li className="flex items-center gap-2">
+        <span className="size-2 rounded-full bg-ink" aria-hidden="true" />
+        {breakdown ? 'Beneficiaries' : 'Allocated out'}
+      </li>
+    </ul>
   )
 }
 
@@ -70,26 +116,19 @@ function CashFlowBody({ data, showTable, onToggleTable, updating }: { data: Cash
     )
   }
 
-  const maxIn = Math.max(...data.buckets.map((b) => b.income), 0)
-  const maxOut = Math.max(...data.buckets.map((b) => b.outgoing), 0)
+  // Above the line: money moved to wallets. Below: money sent to beneficiaries
+  // (or everything allocated out, when the API gives no breakdown).
+  const up = (b: CashFlowBucket) => (data.hasBreakdown ? b.wallets : 0)
+  const down = (b: CashFlowBucket) => (data.hasBreakdown ? b.beneficiaries : b.outgoing)
+  const maxIn = Math.max(...data.buckets.map(up), 0)
+  const maxOut = Math.max(...data.buckets.map(down), 0)
   const total = maxIn + maxOut || 1
   const topShare = (maxIn / total) * 100
   const summary = `Income ${formatNaira(sum.income)}, sent to wallets and beneficiaries ${formatNaira(sum.outgoing)}, across ${data.buckets.length} ${data.granularity === 'daily' ? 'days' : 'months'}.`
 
   return (
     <div className={cn('flex flex-col gap-4', updating && 'opacity-60')} aria-busy={updating || undefined}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <ul className="flex flex-wrap gap-4 text-sm text-muted" aria-label="Legend">
-          <li className="flex items-center gap-2"><span className="size-3 rounded-sm bg-positive" aria-hidden="true" />Salary in</li>
-          {data.hasBreakdown ? (
-            <>
-              <li className="flex items-center gap-2"><span className="size-3 rounded-sm bg-primary" aria-hidden="true" />To wallets</li>
-              <li className="flex items-center gap-2"><span className="size-3 rounded-sm bg-coral" aria-hidden="true" />To beneficiaries</li>
-            </>
-          ) : (
-            <li className="flex items-center gap-2"><span className="size-3 rounded-sm bg-coral" aria-hidden="true" />Allocated out</li>
-          )}
-        </ul>
+      <div className="flex justify-end">
         <Button variant="ghost" size="sm" onClick={onToggleTable} aria-expanded={showTable} aria-controls={`${chartId}-table`} leftIcon={showTable ? <ChartColumn className="size-4" aria-hidden="true" /> : <Table2 className="size-4" aria-hidden="true" />}>
           {showTable ? 'Show chart' : 'Show as table'}
         </Button>
@@ -125,7 +164,7 @@ function CashFlowBody({ data, showTable, onToggleTable, updating }: { data: Cash
         </div>
       ) : (
         <div className="flex gap-2">
-          <div className="relative h-64 w-14 shrink-0 text-right text-xs text-subtle-ink" aria-hidden="true">
+          <div className="relative h-72 w-14 shrink-0 text-right text-xs text-subtle-ink" aria-hidden="true">
             {maxIn > 0 && <span className="absolute right-0 top-0">{short(maxIn)}</span>}
             <span className="absolute right-0 -translate-y-1/2" style={{ top: `${topShare}%` }}>₦0</span>
             {maxOut > 0 && <span className="absolute bottom-0 right-0">−{short(maxOut)}</span>}
@@ -133,10 +172,10 @@ function CashFlowBody({ data, showTable, onToggleTable, updating }: { data: Cash
           <div className="min-w-0 flex-1 overflow-x-auto">
             <ul
               aria-label={`Cash flow chart. ${summary} Use Tab to hear each period.`}
-              className="relative flex h-64 min-w-full items-stretch gap-1 border-b border-border sm:gap-2"
+              className="relative flex h-72 min-w-full items-stretch gap-1 border-b border-border sm:gap-2"
               style={{ minWidth: `${data.buckets.length * (data.granularity === 'daily' ? 1.25 : 1.75)}rem` }}
             >
-              <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 border-t border-border-strong" style={{ top: `${topShare}%` }} />
+              <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 border-t border-dashed border-border-strong" style={{ top: `${topShare}%` }} />
               {data.buckets.map((b, i) => (
                 <Bar
                   key={b.period}
@@ -177,34 +216,37 @@ function Bar({ bucket, maxTotal, topShare, breakdown, align }: { bucket: CashFlo
       <button
         type="button"
         aria-label={label}
-        className="absolute inset-0 rounded-sm hover:bg-subtle focus-visible:bg-subtle"
+        className="absolute inset-0 rounded-sm"
       >
-        <span aria-hidden="true" className="absolute inset-x-[15%] rounded-t-sm bg-positive" style={{ bottom: `${100 - topShare}%`, height: pct(bucket.income) }} />
-        {breakdown ? (
-          <>
-            <span aria-hidden="true" className="absolute inset-x-[15%] bg-primary" style={{ top: `${topShare}%`, height: pct(bucket.wallets) }} />
-            <span aria-hidden="true" className="absolute inset-x-[15%] rounded-b-sm bg-coral" style={{ top: `calc(${topShare}% + ${pct(bucket.wallets)})`, height: pct(bucket.beneficiaries) }} />
-          </>
-        ) : (
-          <span aria-hidden="true" className="absolute inset-x-[15%] rounded-b-sm bg-coral" style={{ top: `${topShare}%`, height: pct(bucket.outgoing) }} />
+        {breakdown && (
+          <span
+            aria-hidden="true"
+            className="absolute inset-x-[12%] rounded-t-xl border-t-2 border-brand bg-gradient-to-b from-brand/25 to-brand/0 group-hover:from-brand group-hover:to-brand group-focus-within:from-brand group-focus-within:to-brand"
+            style={{ bottom: `${100 - topShare}%`, height: pct(bucket.wallets) }}
+          />
         )}
+        <span
+          aria-hidden="true"
+          className="absolute inset-x-[12%] rounded-b-xl border-b-2 border-ink bg-gradient-to-t from-ink/15 to-ink/0 group-hover:from-ink group-hover:to-ink group-focus-within:from-ink group-focus-within:to-ink"
+          style={{ top: `${topShare}%`, height: pct(breakdown ? bucket.beneficiaries : bucket.outgoing) }}
+        />
       </button>
       <span
         role="tooltip"
         className={cn(
-          'pointer-events-none absolute top-1 z-10 hidden w-48 rounded-control bg-ink px-3 py-2 text-xs text-white shadow-lg group-focus-within:block group-hover:block',
+          'pointer-events-none absolute top-1 z-10 hidden w-52 rounded-control border border-border bg-surface px-3 py-2 text-xs text-ink shadow-lg group-focus-within:block group-hover:block',
           align === 'start' ? 'left-0' : align === 'end' ? 'right-0' : 'left-1/2 -translate-x-1/2',
         )}
       >
-        <span className="block font-medium">{bucket.label}</span>
-        <span className="block">Salary in: {formatNaira(bucket.income)}</span>
+        <span className="block text-muted">{bucket.label}</span>
+        <span className="mt-1 block">Salary in: {formatNaira(bucket.income)}</span>
         {breakdown ? (
           <>
-            <span className="block">To wallets: {formatNaira(bucket.wallets)}</span>
-            <span className="block">To beneficiaries: {formatNaira(bucket.beneficiaries)}</span>
+            <span className="flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-brand" aria-hidden="true" />To wallets: {formatNaira(bucket.wallets)}</span>
+            <span className="flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-ink" aria-hidden="true" />To beneficiaries: {formatNaira(bucket.beneficiaries)}</span>
           </>
         ) : (
-          <span className="block">Allocated out: {formatNaira(bucket.outgoing)}</span>
+          <span className="flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-ink" aria-hidden="true" />Allocated out: {formatNaira(bucket.outgoing)}</span>
         )}
       </span>
     </li>

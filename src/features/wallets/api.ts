@@ -45,16 +45,16 @@ export const walletsApi = {
   },
 
   /** GET /wallets/{id}/transactions. */
-  async transactions(id: string, page: number, filter: WalletTxFilter): Promise<Page<WalletTransaction>> {
+  async transactions(id: string, page: number, filter: WalletTxFilter, search = ''): Promise<Page<WalletTransaction>> {
     const { data } = await apiClient.get<unknown>(`/wallets/${encodeURIComponent(id)}/transactions`, {
-      params: { page, limit: PAGE_SIZE, filter },
+      params: { page, limit: PAGE_SIZE, filter, ...(search ? { search } : {}) },
     })
     return parseWalletTransactions(data, page, PAGE_SIZE)
   },
 
   /** GET /wallets/activity across every wallet. */
-  async activity(page: number, direction: ActivityDirection): Promise<Page<WalletTransaction>> {
-    const { data } = await apiClient.get<unknown>('/wallets/activity', { params: { page, limit: PAGE_SIZE, direction } })
+  async activity(page: number, direction: ActivityDirection, search = ''): Promise<Page<WalletTransaction>> {
+    const { data } = await apiClient.get<unknown>('/wallets/activity', { params: { page, limit: PAGE_SIZE, direction, ...(search ? { search } : {}) } })
     return parseWalletTransactions(data, page, PAGE_SIZE)
   },
 

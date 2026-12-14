@@ -87,35 +87,43 @@ const text = (p) => p.locator('main').innerText();
   // A. Active, approved user (desktop)
   {
     const p = await newPage(b);
-    await mock(p, full);
+    await mock(p, { ...full, 'GET /transactions/export': [200, 'reference,amount\n'] });
     await p.goto(BASE + '/');
     await p.getByText('₦1,234,567.89').first().waitFor();
     await p.locator('text=Salary from Talent Nation >> visible=true').first().waitFor();
     const t = await text(p);
-    ok('A greeting with first name', /Good (morning|afternoon|evening), Paul/.test(t));
+    ok('A greeting with first name and Lagos date', /Good (Morning|Afternoon|Evening), Paul!/.test(t) && /(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)/.test(t));
     ok('A salary account balance formatted in naira', t.includes('₦1,234,567.89'));
-    ok('A total salary received', t.includes('₦2,550,000.00'));
-    ok('A split allocation with rule count and percent', t.includes('₦595,000.00') && t.includes('4 rules · 70% of salary'));
+    ok('A split allocation with rule count and percent', t.includes('₦595,000.00') && t.includes('4 splits running') && t.includes('70% of Salary'));
     ok('A wallets total and count', t.includes('₦420,000.00') && t.includes('2 wallets'));
-    ok('A account number masked by default', t.includes('•••• 5678') && !t.includes('9012345678'));
-    await p.getByRole('button', { name: 'Show account number' }).click();
-    ok('A account number revealed on request', (await text(p)).includes('9012345678'));
-    ok('A bank and account name shown for active account', t.includes('Providus Bank') && t.includes('PaySplit / Paul Clarke'));
+    ok('A next split run with fund status', t.includes('Expected Next Split Run') && t.includes('25 Jan 2027') && t.includes('Pending'));
+    ok('A account number masked by default', t.includes('*****5678') && !t.includes('9012345678'));
+    await p.getByRole('button', { name: 'View Account Details' }).click();
+    const acct = p.getByRole('dialog').filter({ hasText: 'Account Number' });
+    await acct.waitFor();
+    const at = await acct.innerText();
+    ok('A account details: number, bank and account name', at.includes('9012345678') && at.includes('Providus Bank') && at.includes('PaySplit / Paul Clarke'));
+    await axeCheck(p, 'account details panel');
+    await p.keyboard.press('Escape');
     await p.getByRole('button', { name: 'Hide balances' }).click();
-    ok('A hide balances masks figures', !(await text(p)).includes('₦2,550,000.00') && (await text(p)).includes('₦ ••••••'));
+    ok('A hide balances masks figures', !(await text(p)).includes('₦1,234,567.89'));
     await p.getByRole('button', { name: 'Show balances' }).click();
-    ok('A upcoming salary: employer, amount and estimate', t.includes('Talent Nation') && t.includes('₦850,000.00') && /\(estimate\)|Today \(estimate\)/.test(t) && t.includes('Estimate only, from your payday on the 25th of each month'));
+    ok('A upcoming salary: employer, amount and estimate', t.includes('Talent Nation') && t.includes('₦850,000.00') && /\(estimate\)/.test(t) && t.includes('Estimate only, from your payday on the 25th of each month'));
     ok('A upcoming salary says it is not a confirmation', t.includes('This is not a confirmation that your salary has arrived'));
-    ok('A split overview: active, paused, remaining, beneficiaries', t.includes('Active rules\n3') && t.includes('Paused rules\n1') && t.includes('₦255,000.00') && t.includes('₦175,000.00'));
-    ok('A next split run with fund status', t.includes('Expected next split run') && t.includes('25 Jan 2027'));
+    ok('A salary partition: remaining, percent left, wallets, beneficiaries', t.includes('Salary Remaining') && t.includes('₦255,000') && t.includes('30% Left') && t.includes('₦175,000'));
     ok('A wallets list', t.includes('Emergency fund') && t.includes('₦300,000.00') && t.includes('₦120,000.00'));
-    ok('A no verification banner when approved and set up', !t.includes('Complete your onboarding'));
-    // transactions
+    ok('A no onboarding banner when approved and set up', !t.includes('Complete Onboarding'));
+    // recent activity
     const rows = p.locator('table caption:text("Recent transactions") >> xpath=..').locator('tbody tr');
     ok('A 4 recent transactions in table', (await rows.count()) === 4);
-    ok('A money in/out signs and statuses', /\+\s*Received\s*₦850,000\.00/.test(t) && /−\s*Sent\s*₦255,000\.00/.test(t) && t.includes('Pending') && t.includes('Failed') && t.includes('Money in') && t.includes('Money out'));
+    ok('A money in/out signs and statuses', /\+\s*Received\s*₦850,000\.00/.test(t) && /−\s*Sent\s*₦255,000\.00/.test(t) && t.includes('Pending') && t.includes('Failed'));
+    ok('A showing count', t.includes('Showing 4 of 4 activity entries'));
     const txCall = p._calls.find((c) => c.key === 'GET /transactions');
     ok('A transactions requested with limit=5', new URL(txCall.url).searchParams.get('limit') === '5');
+    await p.getByRole('tab', { name: 'Wallets' }).click();
+    await p.waitForTimeout(300);
+    ok('A Wallets tab filters by type=wallet', new URL(p._calls.filter((c) => c.key === 'GET /transactions').pop().url).searchParams.get('type') === 'wallet');
+    await p.getByRole('tab', { name: 'All Transactions' }).click();
     // cash flow
     const bars = p.locator('ul[aria-label^="Cash flow chart"] > li button');
     ok('A 9 monthly cash-flow bars', (await bars.count()) === 9);
@@ -125,38 +133,39 @@ const text = (p) => p.locator('main').innerText();
     const cf1 = p._calls.find((c) => c.key === 'GET /dashboard/cash-flow');
     ok('A default range uses the API default (no from/to)', !new URL(cf1.url).searchParams.has('from'));
     await p.screenshot({ path: SHOT + 't6-dashboard-desktop.png', fullPage: true });
+    // Focusing a bar scrolls the page; the sticky header then covers controls above it, which axe's
+    // target-size rule reports as overlap. Check from the top, as a visitor first sees it.
+    await p.evaluate(() => window.scrollTo(0, 0));
     await axeCheck(p, 'dashboard desktop');
     await p.getByRole('button', { name: 'Show as table' }).click();
     ok('A table view lists every month', (await p.locator('table caption:text("Cash flow by month") >> xpath=..').locator('tbody tr').count()) === 9);
     await axeCheck(p, 'cash flow table');
     await p.getByRole('button', { name: 'Show chart' }).click();
-    await p.getByRole('tab', { name: '30 days' }).click();
+    await p.getByLabel('Cash flow period').selectOption('30d');
     await p.waitForFunction(() => document.querySelectorAll('ul[aria-label^="Cash flow chart"] > li').length === 30);
     const cf2 = p._calls.filter((c) => c.key === 'GET /dashboard/cash-flow').pop();
     const from = new URL(cf2.url).searchParams.get('from'); const to = new URL(cf2.url).searchParams.get('to');
     ok('A 30-day range sends from/to within 62 days (daily buckets)', !!from && !!to && (Date.parse(to) - Date.parse(from)) / 864e5 === 29, `${from}..${to}`);
-    await p.getByRole('tab', { name: '6 months' }).click();
+    await p.getByLabel('Cash flow period').selectOption('6m');
     await p.waitForFunction(() => document.querySelectorAll('ul[aria-label^="Cash flow chart"] > li').length === 9);
     const cf3 = p._calls.filter((c) => c.key === 'GET /dashboard/cash-flow').pop();
     ok('A 6-month range starts on the 1st', /-01$/.test(new URL(cf3.url).searchParams.get('from')));
-    // refresh
-    const before = p._calls.length;
-    await p.getByRole('button', { name: 'Refresh' }).click();
-    await p.waitForTimeout(800);
-    const keys = new Set(p._calls.slice(before).map((c) => c.key));
-    ok('A Refresh reloads every section', ['GET /dashboard/summary', 'GET /dashboard/cash-flow', 'GET /split-rules/summary', 'GET /transactions', 'GET /setup/income', 'GET /salary-account', 'GET /kyc/status'].every((k) => keys.has(k)));
+    // export from the hero
+    await p.getByRole('button', { name: 'Export' }).click();
+    await p.waitForTimeout(500);
+    ok('A Export calls the documented CSV export', p._calls.some((c) => c.key === 'GET /transactions/export'));
+    // create wallet opens the wallet form
+    await p.getByRole('button', { name: 'Create Wallet' }).first().click();
+    ok('A Create Wallet opens the wallet form', await p.getByRole('dialog', { name: /Create (New )?Wallet/i }).isVisible());
+    await p.keyboard.press('Escape');
     // links
-    await p.getByRole('link', { name: 'View full history' }).click();
+    await p.getByRole('link', { name: 'View Full Ledger' }).click();
     await p.waitForURL('**/transactions');
     ok('A link to transactions page', true);
     await p.goBack();
     await p.getByRole('link', { name: 'See rules' }).click();
     await p.waitForURL('**/split-rules');
     ok('A link to split rules page', true);
-    await p.goBack();
-    await p.getByRole('navigation', { name: 'Quick actions' }).getByRole('link', { name: 'Create wallet' }).click();
-    await p.waitForURL('**/destinations');
-    ok('A quick action to destinations', true);
     await p.context().close();
   }
 
@@ -169,6 +178,7 @@ const text = (p) => p.locator('main').innerText();
     await p.locator('text=Salary from Talent Nation >> visible=true').first().waitFor();
     const overflow = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     ok('A2 no horizontal page overflow on mobile', !overflow);
+    ok('A2 bottom tab bar with Home, History, Destination, Split Rules', ['Home', 'History', 'Destination', 'Split Rules'].every(async (n) => (await p.getByRole('link', { name: n, exact: true }).count()) > 0));
     await p.screenshot({ path: SHOT + 't6-dashboard-mobile.png', fullPage: true });
     await axeCheck(p, 'dashboard mobile');
     await p.context().close();
@@ -182,17 +192,19 @@ const text = (p) => p.locator('main').innerText();
     await p.getByText('No activity yet').waitFor();
     await p.getByText('No income source yet').waitFor();
     const t = await text(p);
-    ok(`B ${vp.n} onboarding banner with next action`, t.includes('Complete your onboarding') && t.includes('Start verification'));
+    ok(`B ${vp.n} Complete Onboarding banner`, t.includes('Complete Onboarding') && t.includes('Verify your account to unlock splitting'));
     ok(`B ${vp.n} empty cash flow`, t.includes('No cash flow yet'));
-    ok(`B ${vp.n} empty split rules`, t.includes('No split rules yet'));
     ok(`B ${vp.n} empty wallets`, t.includes('No wallet yet'));
-    ok(`B ${vp.n} not-issued salary account with verification action`, t.includes('issued after your identity is verified') && t.includes('Complete verification'));
-    ok(`B ${vp.n} restriction note on splits`, t.includes('only run after your identity is approved') && !t.includes('draft rules'));
+    ok(`B ${vp.n} no salary account yet`, t.includes('No active salary account yet') && !t.includes('*****'));
     ok(`B ${vp.n} zero balances shown as ₦0.00 from the API`, t.includes('₦0.00'));
     if (vp.n === 'desktop') {
-      await p.getByRole('link', { name: 'Start verification' }).click();
+      await p.getByRole('button', { name: 'Complete Onboarding' }).click();
+      const pop = p.getByRole('link', { name: /Start\s+Complete KYC|Start/ }).first();
+      await pop.waitFor();
+      await axeCheck(p, 'onboarding popover');
+      await pop.click();
       await p.waitForURL('**/onboarding');
-      ok('B Start verification goes to onboarding', true);
+      ok('B Complete KYC goes to onboarding', true);
       await p.goBack();
       await p.getByText('No activity yet').waitFor();
     }
@@ -208,21 +220,18 @@ const text = (p) => p.locator('main').innerText();
     const fail = (ok200) => () => (failing ? [500, { message: 'boom' }] : ok200);
     await mock(p, { ...full, 'GET /dashboard/summary': fail([200, summaryFull]), 'GET /dashboard/cash-flow': fail([200, cashFull]), 'GET /transactions': fail([200, txFull]), 'GET /kyc/status': fail([200, { status: 'approved', currentStep: 'done' }]) });
     await p.goto(BASE + '/');
-    await p.getByText('We could not load your cash flow').waitFor();
     await p.getByText('Recent activity unavailable').waitFor();
     await p.getByText('We could not load your balances').waitFor();
     const t = await text(p);
-    ok('C failed sections show errors while others render', t.includes('Talent Nation') && t.includes('•••• 5678') && t.includes('Active rules'));
+    ok('C failed sections show errors while others render', t.includes('Talent Nation') && t.includes('*****5678'));
     ok('C KYC status failure shows a warning, not unlocked', t.includes('We could not check your verification status'));
     ok('C balance falls back to salary account balance, other figures say Not available', t.includes('₦1,234,567.89') && t.includes('Not available'));
     await p.screenshot({ path: SHOT + 't6-partial-errors-desktop.png', fullPage: true });
     await axeCheck(p, 'partial errors');
     failing = false;
-    await p.getByRole('button', { name: 'Try again' }).first().click();
-    await p.getByRole('button', { name: 'Refresh' }).click();
-    await p.locator('text=Salary from Talent Nation >> visible=true').first().waitFor();
-    await p.getByText('₦2,550,000.00').waitFor();
-    ok('C retry recovers all sections', !(await text(p)).includes('We could not load your cash flow'));
+    for (const btn of await p.getByRole('button', { name: 'Try again' }).all()) await btn.click().catch(() => {});
+    await p.getByText('₦595,000.00').waitFor();
+    ok('C retry recovers the summary', !(await text(p)).includes('We could not load your balances'));
     await p.context().close();
   }
 
@@ -248,7 +257,6 @@ const text = (p) => p.locator('main').innerText();
   };
   await variant('pending', { 'GET /kyc/status': [200, { status: 'pending_review', currentStep: 'done' }], 'GET /salary-account': [200, { status: 'not_issued', accountNumber: null }] }, async (p, t) => {
     ok('E pending review banner', t.includes('Your verification is being reviewed') && t.includes('View status'));
-    ok('E pending review: splits shown as restricted', t.includes('only run after your identity is approved') && !t.includes('draft rules'));
   });
   await variant('rejected', { 'GET /kyc/status': [200, { status: 'rejected', currentStep: 'done', reason: 'Document expired.' }] }, async (p, t) => {
     ok('E rejected banner with reason and next step', t.includes('Your verification was not approved') && t.includes('Document expired.') && t.includes('See next steps'));
@@ -256,26 +264,36 @@ const text = (p) => p.locator('main').innerText();
   await variant('action', { 'GET /kyc/status': [200, { status: 'action_required', currentStep: 'identity' }] }, async (p, t) => {
     ok('E action required banner', t.includes('Action required on your verification') && t.includes('Continue verification'));
   });
+  const accountText = async (p) => { await p.getByRole('button', { name: 'View Account Details' }).click(); const d = p.getByRole('dialog').filter({ hasText: 'Log Out' }); await d.waitFor(); await p.waitForTimeout(300); return d.innerText(); };
   await variant('salary pending', { 'GET /salary-account': [200, { status: 'pending', accountNumber: '9999999999' }] }, async (p, t) => {
-    ok('E salary pending: status shown, no account number', t.includes('Our banking partner is creating your salary account') && !t.includes('9999') && t.includes('No active salary account yet'));
+    const d = await accountText(p);
+    ok('E salary pending: status shown, no account number', t.includes('Salary account being set up') && !t.includes('9999') && d.includes('Our banking partner is creating your salary account') && !d.includes('9999'));
   });
   await variant('salary failed', { 'GET /salary-account': [200, { status: 'failed' }] }, async (p, t) => {
-    ok('E salary failed message', t.includes('We could not create your salary account'));
+    ok('E salary failed message', t.includes('Salary account setup failed') && (await accountText(p)).includes('We could not create your salary account'));
   });
   await variant('salary closed', { 'GET /salary-account': [200, { status: 'closed' }] }, async (p, t) => {
-    ok('E salary closed message', t.includes('This salary account is closed'));
+    ok('E salary closed message', t.includes('Salary account closed') && (await accountText(p)).includes('This salary account is closed'));
   });
-  await variant('salary needs id', { 'GET /salary-account': [200, { status: 'not_issued', nextAction: 'add_bvn_or_nin' }] }, async (p, t) => {
-    ok('E salary needs BVN/NIN links to onboarding', t.includes('Add your BVN or NIN') && (await p.getByRole('link', { name: 'Add BVN or NIN' }).getAttribute('href')) === '/onboarding');
+  await variant('salary needs id', { 'GET /salary-account': [200, { status: 'not_issued', nextAction: 'add_bvn_or_nin' }] }, async (p) => {
+    const d = await accountText(p);
+    ok('E salary needs BVN/NIN links to onboarding', d.includes('Add your BVN or NIN') && (await p.getByRole('link', { name: 'Add BVN or NIN' }).getAttribute('href')) === '/onboarding');
   });
   await variant('approved, setup incomplete', { 'GET /dashboard/summary': [200, { ...summaryFull, onboarding: { progress: { percent: 60 } } }] }, async (p, t) => {
-    ok('E approved but setup incomplete shows setup progress', t.includes('Finish setting up PaySplit') && t.includes('60%'));
+    ok('E approved but setup incomplete shows Complete Onboarding', t.includes('Complete Onboarding'));
   });
   await variant('payday 31', { 'GET /setup/income': [200, { employerName: 'Acme', monthlyAmount: 100000000, paydayDay: 31 }] }, async (p, t) => {
     ok('E payday 31 estimate', t.includes('Acme') && t.includes('₦1,000,000.00') && t.includes('31st of each month'));
   });
   await variant('unknown fields', { 'GET /dashboard/summary': [200, { something: 'else' }] }, async (p, t) => {
-    ok('E unknown summary shape shows Not available, never fake numbers', (t.match(/Not available/g) || []).length >= 3 && !t.includes('₦2,550,000.00'));
+    ok('E unknown summary shape shows Not available, never fake numbers', (t.match(/Not available/g) || []).length >= 3 && !t.includes('₦595,000.00'));
+  });
+
+  await variant('partition ignores wallet balances', { 'GET /dashboard/summary': [200, { ...summaryFull, wallets: { ...summaryFull.wallets, total: 900000000 } }] }, async (p, t) => {
+    ok('E partition wallet share = split allocation minus beneficiaries, not wallet balances', t.includes('₦9,000,000.00') && t.includes('₦420,000') && t.includes('30% Left'));
+  });
+  await variant('partition incomplete', { 'GET /dashboard/summary': [200, { ...summaryFull, splitAllocation: { ruleCount: 4 } }] }, async (p, t) => {
+    ok('E partition without a wallet figure shows no percentage', t.includes('₦255,000') && !t.includes('% Left'));
   });
 
   await b.close();

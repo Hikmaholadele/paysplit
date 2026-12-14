@@ -8,9 +8,13 @@
 
 export interface WalletBalance {
   id: string
+  /** The API's wallet id, used to open the wallet; null when absent. */
+  apiId: string | null
   name: string
   balance: number
   colour: string | null
+  /** Category name, when the summary includes it. */
+  category: string | null
 }
 
 export interface DashboardSummary {
@@ -23,6 +27,8 @@ export interface DashboardSummary {
   walletCount: number | null
   wallets: WalletBalance[]
   beneficiaryTransfersTotal: number | null
+  /** Wallet share of the salary partition, only when the summary's partition reports it (not wallet balances). */
+  partitionWallets: number | null
   salaryRemaining: number | null
   nextSplitRunDate: string | null
   nextSplitFundStatus: string | null

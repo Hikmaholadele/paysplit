@@ -26,6 +26,9 @@ interface Props {
   colours: AccentOption[]
   /** Called with the saved wallet (or null if the API did not return it). */
   onSaved: (wallet: Wallet | null) => void
+  /** Footer labels; the setup checklist uses "Skip" and "Next". */
+  cancelLabel?: string
+  submitLabel?: string
 }
 
 type Errors = Partial<Record<'name' | 'categoryId' | 'accentColor' | 'targetAmount', string>>
@@ -52,7 +55,8 @@ export function WalletFormModal(props: Props) {
   )
 }
 
-function WalletForm({ onClose, wallet, categories, categoriesError, onRetryCategories, colours, onSaved }: Props) {
+/** The wallet fields and footer on their own, shared with the setup checklist. */
+export function WalletForm({ onClose, wallet, categories, categoriesError, onRetryCategories, colours, onSaved, cancelLabel = 'Cancel', submitLabel }: Omit<Props, 'open'>) {
   const formId = useId()
   const [name, setName] = useState(wallet?.name ?? '')
   const [categoryId, setCategoryId] = useState(wallet?.categoryId ?? categories?.find((c) => c.name === wallet?.categoryName)?.id ?? '')
@@ -227,10 +231,10 @@ function WalletForm({ onClose, wallet, categories, categoriesError, onRetryCateg
 
       <div className="flex flex-col-reverse gap-3 border-t border-border pt-4 sm:flex-row sm:justify-end">
         <Button variant="secondary" onClick={onClose} disabled={saving}>
-          Cancel
+          {cancelLabel}
         </Button>
         <Button type="submit" loading={saving}>
-          {wallet ? 'Save changes' : 'Create wallet'}
+          {submitLabel ?? (wallet ? 'Save changes' : 'Create wallet')}
         </Button>
       </div>
     </form>

@@ -24,7 +24,7 @@ export function Badge({ tone = 'neutral', children, className }: { tone?: BadgeT
  * rules, beneficiaries, KYC and the salary account.
  */
 const statusMap: Record<string, { tone: BadgeTone; label: string }> = {
-  success: { tone: 'success', label: 'Successful' },
+  success: { tone: 'success', label: 'Success' },
   successful: { tone: 'success', label: 'Successful' },
   completed: { tone: 'success', label: 'Completed' },
   approved: { tone: 'success', label: 'Approved' },

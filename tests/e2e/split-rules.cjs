@@ -101,17 +101,13 @@ async function walkCreate(p, { name, priority, type, dest, method, value, paused
   const dlg = p.getByRole('dialog', { name: 'Create split rule' });
   await dlg.waitFor();
   await dlg.getByRole('textbox', { name: 'Rule name' }).fill(name);
-  if (priority !== undefined) await dlg.getByRole('textbox', { name: 'Priority' }).fill(priority);
-  await dlg.getByRole('button', { name: 'Continue' }).click();
-  await dlg.getByText('Step 2 of 4: Destination').waitFor();
-  await dlg.getByRole('radio', { name: type === 'wallet' ? /Move to wallet/ : /Send to beneficiary/ }).check();
-  await dlg.getByRole('radio', { name: new RegExp(dest) }).check();
-  await dlg.getByRole('button', { name: 'Continue' }).click();
-  await dlg.getByText('Step 3 of 4: Allocation').waitFor();
+  if (priority !== undefined) await dlg.getByRole('combobox', { name: 'Priority' }).selectOption(priority);
+  await dlg.getByRole('radio', { name: type === 'wallet' ? /Move to Wallet/ : /Send to Beneficiary/ }).check();
+  const picker = dlg.getByRole('combobox', { name: type === 'wallet' ? 'Select wallet' : 'Select beneficiary' });
+  await picker.waitFor();
+  await picker.selectOption({ label: await picker.locator('option', { hasText: dest }).first().innerText() });
   await dlg.getByRole('radio', { name: method === 'fixed' ? 'Fixed amount (₦)' : 'Percentage (%)' }).check();
   await dlg.getByRole('textbox', { name: method === 'fixed' ? 'Amount' : 'Percentage' }).fill(value);
-  await dlg.getByRole('button', { name: 'Continue' }).click();
-  await dlg.getByText('Step 4 of 4: Review').waitFor();
   if (paused) await dlg.getByRole('checkbox').check();
   return dlg;
 }
@@ -127,9 +123,9 @@ async function walkCreate(p, { name, priority, type, dest, method, value, paused
     await p.getByRole('link', { name: 'Emergency savings', exact: true }).waitFor();
     const t = await main(p);
     ok('A placeholder replaced', !t.includes('Task 9'));
-    ok('A summary cards', t.includes('₦850,000.00') && t.includes('₦220,000.00') && t.includes('26% of baseline') && t.includes('₦630,000.00') && t.includes('10 active · 3 paused'));
-    ok('A allocation bar legend', t.includes('Allocation by rule') && t.includes('₦170,000.00'));
-    ok('A row shows priority, destination, method/value, status', t.includes('Funke Adebayo') && t.includes('Beneficiary') && t.includes('₦50,000.00') && t.includes('Fixed amount') && t.includes('20%') && t.includes('Percentage'));
+    ok('A summary card: baseline, total allocated, remainder, progress', /Monthly Salary Baseline\s+₦850,000.00/.test(t) && t.includes('₦220,000.00') && t.includes('Allocation Progress: 26% of Salary') && t.includes('₦630,000.00') && t.includes('₦630,000.00 unallocated'), t.slice(t.indexOf('Monthly'), t.indexOf('Monthly') + 200).replace(/\n/g, ' | '));
+    ok('A allocation bar legend with spend balance', (await p.getByRole('list', { name: 'Allocation by rule' }).innerText()).includes('Emergency savings') && t.includes('Spend Balance'));
+    ok('A row shows priority, destination, method/value, paused badge', t.includes('Funke Adebayo') && t.includes('Beneficiary') && t.includes('₦50,000.00') && t.includes('20%') && t.includes('Paused'));
     const firstRow = await p.locator('table tbody tr').first().innerText();
     const secondRow = await p.locator('table tbody tr').nth(1).innerText();
     ok('A rules displayed in priority order (1 first) even if API page is unordered', firstRow.startsWith('1') && firstRow.includes('Emergency savings') && secondRow.startsWith('2'), firstRow.slice(0, 30).replace(/\n/g, ' '));
@@ -138,7 +134,7 @@ async function walkCreate(p, { name, priority, type, dest, method, value, paused
     await p.screenshot({ path: SHOT + 't9-list-desktop.png', fullPage: true });
     await axeCheck(p, 'rules page');
     await p.getByRole('button', { name: 'Next' }).click();
-    await p.getByText('Page 2 of 2').waitFor();
+    await p.locator('[aria-current="page"][aria-label="Page 2 of 2"]').waitFor();
     ok('A pagination', lastParams(p, 'GET /split-rules').get('page') === '2');
     await p.getByRole('searchbox', { name: 'Search rules' }).fill('mum');
     await p.getByRole('link', { name: 'Mum upkeep', exact: true }).waitFor();
@@ -164,53 +160,37 @@ async function walkCreate(p, { name, priority, type, dest, method, value, paused
     const p = await setup(b, be);
     await p.goto(BASE + '/split-rules');
     await p.getByRole('link', { name: 'Emergency savings', exact: true }).waitFor();
-    await p.getByRole('button', { name: 'Add new rule' }).click();
+    await p.getByRole('button', { name: 'Add New Rule' }).click();
     const dlg = p.getByRole('dialog', { name: 'Create split rule' });
     await dlg.waitFor();
-    await dlg.getByRole('textbox', { name: 'Priority' }).fill('');
-    await dlg.getByRole('button', { name: 'Continue' }).click();
-    ok('B step 1 validation', await dlg.getByText('Enter a rule name.').isVisible() && await dlg.getByText('Enter a priority.').isVisible());
-    await dlg.getByRole('textbox', { name: 'Priority' }).fill('101');
-    await dlg.getByRole('button', { name: 'Continue' }).click();
-    ok('B priority range 1-100 enforced', await dlg.getByText('Use a whole number from 1 to 100.', { exact: true }).isVisible());
-    await dlg.getByRole('textbox', { name: 'Priority' }).fill('0');
-    await dlg.getByRole('button', { name: 'Continue' }).click();
-    ok('B priority 0 rejected', await dlg.getByText('Use a whole number from 1 to 100.', { exact: true }).isVisible());
-    await dlg.getByRole('textbox', { name: 'Priority' }).fill('1');
-    ok('B shared priority noted', (await dlg.innerText()).includes('"Emergency savings" also has priority 1.'));
-    await dlg.getByRole('textbox', { name: 'Rule name' }).fill('School fees');
-    await dlg.getByRole('textbox', { name: 'Priority' }).fill('3');
-    await axeCheck(p, 'create step 1');
-    await dlg.getByRole('button', { name: 'Continue' }).click();
-    await dlg.getByText('Step 2 of 4: Destination').waitFor();
+    const picker = dlg.getByRole('combobox', { name: 'Select wallet' });
+    await picker.waitFor();
+    ok('B single-page Figma form: name, priority, destination type, wallet, allocation', await dlg.getByRole('textbox', { name: 'Rule name' }).isVisible() && await dlg.getByRole('combobox', { name: 'Priority' }).isVisible() && await dlg.getByRole('radio', { name: /Move to Wallet/ }).isChecked() && await dlg.getByRole('radio', { name: 'Fixed amount (₦)' }).isChecked());
     ok('B loads wallets, beneficiaries and all rules (limit 100)', calls(p, 'GET /wallets').length > 0 && calls(p, 'GET /split-rules').some((c) => new URL(c.url).searchParams.get('limit') === '100') && calls(p, 'GET /beneficiaries').some((c) => new URL(c.url).searchParams.get('limit') === '100'));
-    const taken = dlg.getByRole('radio', { name: /Emergency fund/ });
-    ok('B destination with a rule is disabled and labelled', await taken.isDisabled() && (await dlg.innerText()).includes('Already has a rule: "Emergency savings"'));
-    await dlg.getByRole('button', { name: 'Continue' }).click();
-    ok('B destination required', await dlg.getByText('Choose a wallet.').isVisible());
-    await dlg.getByRole('radio', { name: /School fees/ }).check();
-    ok('B wallet picker shows balance', (await dlg.innerText()).includes('Balance ₦120,000.00'));
-    await axeCheck(p, 'create step 2');
-    await dlg.getByRole('button', { name: 'Continue' }).click();
-    await dlg.getByRole('radio', { name: 'Fixed amount (₦)' }).check();
+    ok('B priority options 1 to 100', (await dlg.getByRole('combobox', { name: 'Priority' }).locator('option:not([value=""])').count()) === 100);
+    await dlg.getByRole('button', { name: 'Activate split rule' }).click();
+    ok('B validation on submit', await dlg.getByText('Enter a rule name.').isVisible() && await dlg.getByText('Choose a wallet.').isVisible() && await dlg.getByText('Enter an amount.').isVisible());
+    await dlg.getByRole('combobox', { name: 'Priority' }).selectOption('1');
+    ok('B shared priority noted', (await dlg.innerText()).includes('"Emergency savings" also has priority 1.'));
+    const taken = picker.locator('option', { hasText: 'Emergency fund' });
+    ok('B destination with a rule is disabled and labelled', await taken.isDisabled() && (await taken.innerText()).includes('already has rule "Emergency savings"'));
+    ok('B wallet picker shows balance', (await picker.innerText()).includes('School fees (current bal: ₦120,000.00)'));
+    await dlg.getByRole('textbox', { name: 'Rule name' }).fill('School fees');
+    await dlg.getByRole('combobox', { name: 'Priority' }).selectOption('3');
+    await picker.selectOption({ label: 'School fees (current bal: ₦120,000.00)' });
     await dlg.getByRole('textbox', { name: 'Amount' }).fill('0');
-    await dlg.getByRole('button', { name: 'Continue' }).click();
+    await dlg.getByRole('button', { name: 'Activate split rule' }).click();
     ok('B fixed amount must be > 0', await dlg.getByText('The amount must be more than ₦0.').isVisible());
     await dlg.getByRole('textbox', { name: 'Amount' }).fill('30,000.505');
-    await dlg.getByRole('button', { name: 'Continue' }).click();
+    await dlg.getByRole('button', { name: 'Activate split rule' }).click();
     ok('B fixed amount max 2 decimals', await dlg.getByText(/Enter an amount in naira with up to two decimals/).isVisible());
     await dlg.getByRole('textbox', { name: 'Amount' }).fill('30,000.50');
-    ok('B explainer while typing', (await dlg.innerText()).includes('₦30,000.50 goes to School fees'));
-    await axeCheck(p, 'create step 3');
-    await dlg.getByRole('button', { name: 'Continue' }).click();
-    await dlg.getByText('Step 4 of 4: Review').waitFor();
-    const rv = await dlg.innerText();
-    ok('B review shows all choices and explanation', rv.includes('School fees') && rv.includes('Priority') && rv.includes('3') && rv.includes('₦30,000.50') && rv.includes('Rules run in priority order'));
-    ok('B no request before confirmation', calls(p, 'POST /split-rules').length === 0);
+    ok('B explainer while typing', (await dlg.innerText()).includes('₦30,000.50 goes to School fees') && (await dlg.innerText()).includes('Rules run in priority order'));
+    ok('B no request before submit with valid data', calls(p, 'POST /split-rules').length === 0);
     await p.screenshot({ path: SHOT + 't9-create-review-desktop.png' });
-    await axeCheck(p, 'create review');
+    await axeCheck(p, 'create rule form');
     await dlg.getByRole('button', { name: 'Activate split rule' }).click();
-    await p.getByText('"School fees" was created.').waitFor();
+    { const ok2 = p.getByRole('dialog', { name: 'Split Rule Created' }); await ok2.getByText('"School fees" has been created successfully.').waitFor(); await ok2.getByRole('button', { name: 'Close' }).last().click(); }
     ok('B create body: kobo, walletId only, status active', lastBody(p, 'POST /split-rules') === JSON.stringify({ name: 'School fees', priority: 3, destinationType: 'wallet', walletId: 'w3', method: 'fixed', value: 3000050, status: 'active' }), lastBody(p, 'POST /split-rules'));
     await p.getByRole('link', { name: 'School fees', exact: true }).waitFor();
     ok('B list and summary refreshed', calls(p, 'GET /split-rules/summary').length >= 2);
@@ -223,59 +203,55 @@ async function walkCreate(p, { name, priority, type, dest, method, value, paused
     const p = await setup(b, be);
     await p.goto(BASE + '/split-rules');
     await p.getByRole('link', { name: 'Emergency savings', exact: true }).waitFor();
-    await p.getByRole('button', { name: 'Add new rule' }).focus();
+    await p.getByRole('button', { name: 'Add New Rule' }).focus();
     await p.keyboard.press('Enter');
     const dlg = p.getByRole('dialog', { name: 'Create split rule' });
     await dlg.waitFor();
     ok('C dialog opened by keyboard, focus inside', await p.evaluate(() => !!document.activeElement?.closest('dialog')));
     await p.keyboard.press('Escape');
     await p.waitForTimeout(200);
-    ok('C Escape closes and focus returns to opener', !(await dlg.isVisible()) && (await p.evaluate(() => document.activeElement?.textContent?.trim())) === 'Add new rule');
-    await p.getByRole('button', { name: 'Add new rule' }).click();
+    ok('C Escape closes and focus returns to opener', !(await dlg.isVisible()) && (await p.evaluate(() => document.activeElement?.textContent?.trim())) === 'Add New Rule');
+    await p.getByRole('button', { name: 'Add New Rule' }).click();
     await dlg.getByRole('textbox', { name: 'Rule name' }).fill('Brother');
-    await dlg.getByRole('button', { name: 'Continue' }).click();
-    await dlg.getByRole('radio', { name: /Send to beneficiary/ }).check();
-    ok('C beneficiary with rule disabled', await dlg.getByRole('radio', { name: /Funke Adebayo/ }).isDisabled());
-    ok('C paused beneficiary flagged', (await dlg.innerText()).includes('Paused beneficiary'));
-    await dlg.getByRole('radio', { name: /Tunde Bakare/ }).check();
-    await dlg.getByRole('button', { name: 'Continue' }).click();
+    await dlg.getByRole('radio', { name: /Send to Beneficiary/ }).check();
+    const picker = dlg.getByRole('combobox', { name: 'Select beneficiary' });
+    await picker.waitFor();
+    ok('C beneficiary with rule disabled', await picker.locator('option', { hasText: 'Funke Adebayo' }).isDisabled());
+    ok('C paused beneficiary flagged', (await picker.innerText()).includes('— paused'));
+    await picker.selectOption({ label: await picker.locator('option', { hasText: 'Tunde Bakare' }).innerText() });
     await dlg.getByRole('radio', { name: 'Percentage (%)' }).check();
     for (const [v, msg] of [['12.345', /Enter a percentage with up to two decimals/], ['0', /more than 0 and at most 100/], ['100.01', /more than 0 and at most 100/]]) {
       await dlg.getByRole('textbox', { name: 'Percentage' }).fill(v);
-      await dlg.getByRole('button', { name: 'Continue' }).click();
+      await dlg.getByRole('button', { name: 'Activate split rule' }).click();
       ok(`C percentage ${v} rejected`, await dlg.getByText(msg).isVisible());
     }
     await dlg.getByRole('textbox', { name: 'Percentage' }).fill('12.5');
-    await dlg.getByRole('button', { name: 'Continue' }).click();
-    await dlg.getByText('Step 4 of 4: Review').waitFor();
-    ok('C review warns about paused beneficiary', (await dlg.innerText()).includes('This beneficiary is paused'));
+    ok('C warns about paused beneficiary', (await dlg.innerText()).includes('This beneficiary is paused'));
     ok('C percentage explainer makes no base claim', (await dlg.innerText()).includes('12.5% goes to Tunde Bakare') && !/of your salary|current balance/.test(await dlg.innerText()));
-    await dlg.getByRole('button', { name: 'Back' }).click();
-    await dlg.getByText('Step 3 of 4: Allocation').waitFor();
-    ok('C back keeps values', (await dlg.getByRole('textbox', { name: 'Percentage' }).inputValue()) === '12.5');
-    await dlg.getByRole('button', { name: 'Continue' }).click();
     await dlg.getByRole('checkbox').check();
     await dlg.getByRole('button', { name: 'Create paused rule' }).click();
-    await p.getByText('"Brother" was created.').waitFor();
+    { const ok2 = p.getByRole('dialog', { name: 'Split Rule Created' }); await ok2.getByText('"Brother" has been created successfully.').waitFor(); await ok2.getByRole('button', { name: 'Close' }).last().click(); }
     ok('C body: beneficiaryId only, percentage, paused, suggested priority 16', lastBody(p, 'POST /split-rules') === JSON.stringify({ name: 'Brother', priority: 16, destinationType: 'beneficiary', beneficiaryId: 'b2', method: 'percentage', value: 12.5, status: 'paused' }), lastBody(p, 'POST /split-rules'));
     await p.context().close();
   }
 
-  // D. Backend errors on create
-  for (const [code, status, step, text] of [
-    ['DESTINATION_HAS_RULE', 409, 'Step 2 of 4: Destination', 'This destination already has a split rule.'],
-    ['DESTINATION_NOT_FOUND', 422, 'Step 2 of 4: Destination', 'This wallet or beneficiary no longer exists.'],
-    ['ALLOCATION_EXCEEDS_SALARY', 422, 'Step 3 of 4: Allocation', 'Together with your other rules, this allocation is more than your salary.'],
-    ['INVALID_RULE_VALUE', 422, 'Step 3 of 4: Allocation', 'This allocation value is not accepted.'],
+  // D. Backend errors on create, shown on the field they concern
+  for (const [code, status, field, text] of [
+    ['DESTINATION_HAS_RULE', 409, 'Select wallet', 'This destination already has a split rule.'],
+    ['DESTINATION_NOT_FOUND', 422, 'Select wallet', 'This wallet or beneficiary no longer exists.'],
+    ['ALLOCATION_EXCEEDS_SALARY', 422, 'Amount', 'Together with your other rules, this allocation is more than your salary.'],
+    ['INVALID_RULE_VALUE', 422, 'Amount', 'This allocation value is not accepted.'],
   ]) {
     const be = backend({ createError: [status, { code, message: code }] });
     const p = await setup(b, be);
     await p.goto(BASE + '/split-rules');
-    await p.getByRole('button', { name: 'Add new rule' }).click();
+    await p.getByRole('button', { name: 'Add New Rule' }).click();
     const dlg = await walkCreate(p, { name: 'X', type: 'wallet', dest: 'School fees', method: 'fixed', value: '1000' });
     await dlg.getByRole('button', { name: 'Activate split rule' }).click();
-    await dlg.getByText(step).waitFor();
-    ok(`D ${code} shown on the right step`, (await dlg.innerText()).includes(text) && !(await p.getByText('was created').count()));
+    await dlg.getByText(text).waitFor();
+    const describedBy = await dlg.getByRole(field === 'Amount' ? 'textbox' : 'combobox', { name: field }).getAttribute('aria-describedby');
+    const described = await p.evaluate((ids) => ids.split(' ').map((id) => document.getElementById(id)?.textContent ?? '').join(' '), describedBy ?? '');
+    ok(`D ${code} shown on the ${field} field`, described.includes(text) && !(await p.getByText('was created').count()));
     await p.context().close();
   }
 
@@ -361,8 +337,8 @@ async function walkCreate(p, { name, priority, type, dest, method, value, paused
     ok('G KYC not approved banner', (await main(p)).includes('Splits are on hold until your identity is verified'));
     await p.getByRole('button', { name: 'Create your first rule' }).click();
     const dlg = p.getByRole('dialog', { name: 'Create split rule' });
-    await p.waitForFunction(() => document.querySelector('dialog[open] input[inputmode=numeric]')?.value !== '', null, { timeout: 5000 }).catch(() => {});
-    ok('G suggested priority 1 when no rules', (await dlg.getByRole('textbox', { name: 'Priority' }).inputValue()) === '1');
+    await p.waitForFunction(() => document.querySelector('dialog[open] select')?.value !== '', null, { timeout: 5000 }).catch(() => {});
+    ok('G suggested priority 1 when no rules', (await dlg.getByRole('combobox', { name: 'Priority' }).inputValue()) === '1');
     await p.context().close();
     const p2 = await setup(b, backend({ listFail: true, summaryFail: true }));
     await p2.goto(BASE + '/split-rules');
@@ -380,13 +356,11 @@ async function walkCreate(p, { name, priority, type, dest, method, value, paused
     ok('H mobile list no overflow', !(await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)));
     await p.screenshot({ path: SHOT + 't9-list-mobile.png', fullPage: true });
     await axeCheck(p, 'mobile list');
-    await p.getByRole('button', { name: 'Add new rule' }).click();
+    await p.getByRole('button', { name: 'Add New Rule' }).click();
     const dlg = await walkCreate(p, { name: 'Trip', type: 'wallet', dest: 'Dec Trip Fund', method: 'percentage', value: '5' });
     await p.screenshot({ path: SHOT + 't9-create-review-mobile.png' });
-    await axeCheck(p, 'mobile create review');
-    await dlg.getByRole('button', { name: 'Back' }).click();
-    await dlg.getByRole('button', { name: 'Back' }).click();
-    await p.screenshot({ path: SHOT + 't9-create-destination-mobile.png' });
+    await axeCheck(p, 'mobile create form');
+    ok('H mobile dialog has no sideways scroll', await dlg.evaluate((d) => d.scrollWidth <= d.clientWidth));
     await p.keyboard.press('Escape');
     await p.locator('a:has-text("Mum upkeep") >> visible=true').click();
     await p.getByRole('heading', { name: 'Mum upkeep', level: 1 }).waitFor();

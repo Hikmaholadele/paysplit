@@ -19,7 +19,9 @@ type Errors = Partial<Record<'current' | 'next' | 'confirm', string>>
  * the fields are cleared after success. The API signs out other sessions
  * and returns a fresh token for this device, which replaces the old one.
  */
-export function ChangePasswordForm() {
+export function ChangePasswordForm({ defaultOpen = false }: { defaultOpen?: boolean }) {
+  const [open, setOpen] = useState(defaultOpen)
+  const formId = useId()
   const { refresh } = useAuth()
   const requirementsId = useId()
   const [current, setCurrent] = useState('')
@@ -71,8 +73,21 @@ export function ChangePasswordForm() {
   }
 
   return (
-    <Section title="Change password" description="Changing your password signs you out on your other devices.">
-      <form noValidate onSubmit={submit} className="flex max-w-xl flex-col gap-5">
+    <Section title="Security">
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-ink">Password</h3>
+            <p className="text-sm text-muted">Changing your password signs you out on your other devices.</p>
+          </div>
+          {!open && (
+            <Button variant="outline" size="sm" aria-expanded={false} aria-controls={formId} onClick={() => setOpen(true)}>
+              Change password
+            </Button>
+          )}
+        </div>
+      {open && (
+      <form id={formId} noValidate onSubmit={submit} className="flex max-w-xl flex-col gap-5 border-t border-border pt-4">
         <PasswordInput
           label="Current password"
           value={current}
@@ -102,12 +117,19 @@ export function ChangePasswordForm() {
         {formError && <Alert tone="error">{formError}</Alert>}
         {notice && <Alert tone="success">{notice}</Alert>}
 
-        <div>
+        <div className="flex flex-wrap gap-2">
           <Button type="submit" loading={saving}>
             Change password
           </Button>
+          {!defaultOpen && (
+            <Button variant="secondary" disabled={saving} onClick={() => setOpen(false)}>
+              Cancel
+            </Button>
+          )}
         </div>
       </form>
+      )}
+      </div>
     </Section>
   )
 }

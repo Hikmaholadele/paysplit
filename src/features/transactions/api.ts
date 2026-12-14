@@ -44,9 +44,9 @@ export function exportFilename(filters: TxFilters): string {
 
 export const transactionsApi = {
   /** GET /transactions with the documented filters. */
-  async list(filters: TxFilters, page: number): Promise<Page<Transaction>> {
-    const { data } = await apiClient.get<unknown>('/transactions', { params: { page, limit: TX_PAGE_SIZE, ...toQuery(filters) } })
-    return parseTransactionPage(data, page, TX_PAGE_SIZE)
+  async list(filters: TxFilters, page: number, limit: number = TX_PAGE_SIZE): Promise<Page<Transaction>> {
+    const { data } = await apiClient.get<unknown>('/transactions', { params: { page, limit, ...toQuery(filters) } })
+    return parseTransactionPage(data, page, limit)
   },
 
   /** GET /transactions/{id}: transaction details / receipt. */

@@ -23,6 +23,9 @@ interface Props {
   onRetryCategories: () => void
   /** Called only after the backend confirms the beneficiary was created. */
   onCreated: (beneficiary: Beneficiary | null, accountName: string) => void
+  /** Footer labels; the setup checklist uses "Skip" and "Next". */
+  cancelLabel?: string
+  submitLabel?: string
 }
 
 type Resolution =
@@ -46,7 +49,8 @@ export function AddBeneficiaryModal(props: Props) {
   )
 }
 
-function AddBeneficiaryForm({ onClose, categories, categoriesError, onRetryCategories, onCreated }: Props) {
+/** The beneficiary fields and footer on their own, shared with the setup checklist. */
+export function AddBeneficiaryForm({ onClose, categories, categoriesError, onRetryCategories, onCreated, cancelLabel = 'Cancel', submitLabel = 'Add beneficiary' }: Omit<Props, 'open'>) {
   const [bankCode, setBankCode] = useState('')
   const [accountNumber, setAccountNumber] = useState('')
   const [categoryId, setCategoryId] = useState('')
@@ -215,10 +219,10 @@ function AddBeneficiaryForm({ onClose, categories, categoriesError, onRetryCateg
 
       <div className="flex flex-col-reverse gap-3 border-t border-border pt-4 sm:flex-row sm:justify-end">
         <Button variant="secondary" onClick={onClose} disabled={saving}>
-          Cancel
+          {cancelLabel}
         </Button>
         <Button type="submit" loading={saving} disabled={resolving}>
-          Add beneficiary
+          {submitLabel}
         </Button>
       </div>
     </form>

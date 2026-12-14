@@ -10,8 +10,8 @@ import type { NigeriaIdentityRequest, NigeriaIdMethod } from '../types'
 import { ID_LABELS, validateIdNumber } from '../validation'
 
 const METHODS: Array<{ value: NigeriaIdMethod; label: string }> = [
-  { value: 'bvn', label: 'BVN' },
-  { value: 'nin', label: 'NIN' },
+  { value: 'bvn', label: 'Bank Verification Number (BVN)' },
+  { value: 'nin', label: 'National ID (NIN)' },
 ]
 
 const HELP: Record<NigeriaIdMethod, string> = {
@@ -22,7 +22,8 @@ const HELP: Record<NigeriaIdMethod, string> = {
 interface NigeriaIdFormProps {
   /** Calls the endpoint. Rejects with an ApiError on failure. */
   onSubmit: (body: NigeriaIdentityRequest) => Promise<void>
-  submitLabel: string
+  /** Text of the submit button, or a function of the chosen method (e.g. "Verify BVN"). */
+  submitLabel: string | ((method: NigeriaIdMethod) => string)
   /** Shown left of the submit button, e.g. a Previous button. */
   secondaryAction?: ReactNode
   /** Methods offered; defaults to BVN and NIN. */
@@ -65,7 +66,7 @@ export function NigeriaIdForm({ onSubmit, submitLabel, secondaryAction, methods 
       {available.length > 1 && (
         <div className="flex flex-col gap-2">
           <span className="text-sm font-medium text-label" id={`${panelId}-choice`}>
-            Verify with
+            Select identity verification method <span className="text-danger" aria-hidden="true">*</span>
           </span>
           <Tabs
             items={available}
@@ -78,7 +79,7 @@ export function NigeriaIdForm({ onSubmit, submitLabel, secondaryAction, methods 
             }}
             label="Choose an identity number"
             controls={panelId}
-            className="w-full sm:w-auto [&>button]:flex-1"
+            className="self-start"
           />
         </div>
       )}
@@ -113,12 +114,18 @@ export function NigeriaIdForm({ onSubmit, submitLabel, secondaryAction, methods 
 
       {formError && <Alert tone="error">{formError}</Alert>}
 
-      <div className="flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:justify-between">
-        {secondaryAction ?? <span />}
-        <Button type="submit" size="lg" loading={submitting}>
-          {submitting ? 'Verifying…' : submitLabel}
+      {secondaryAction ? (
+        <div className="flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:justify-between">
+          {secondaryAction}
+          <Button type="submit" size="lg" loading={submitting}>
+            {submitting ? 'Verifying…' : typeof submitLabel === 'function' ? submitLabel(method) : submitLabel}
+          </Button>
+        </div>
+      ) : (
+        <Button type="submit" size="lg" fullWidth loading={submitting} className="mt-4">
+          {submitting ? 'Verifying…' : typeof submitLabel === 'function' ? submitLabel(method) : submitLabel}
         </Button>
-      </div>
+      )}
     </form>
   )
 }

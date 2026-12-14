@@ -4,6 +4,7 @@ import { ensureApiError } from '../../../api/errors'
 import { Button } from '../../../components/ui/Button'
 import { Alert } from '../../../components/ui/States'
 import { Tabs } from '../../../components/ui/Tabs'
+import { cn } from '../../../utils/cn'
 import { kycApi } from '../api'
 import { FileDropzone } from '../components/FileDropzone'
 import { NigeriaIdForm } from '../components/NigeriaIdForm'
@@ -23,35 +24,63 @@ interface IdentityStepProps {
 
 type Region = 'nigeria' | 'international'
 
-/** Step 2: BVN/NIN for Nigeria, or a passport or driver's licence upload. */
+/**
+ * Step 2: BVN/NIN for Nigeria, or a passport or driver's licence upload.
+ * The region cards follow the Figma "Select Verification Region" frame. The
+ * region still follows the country saved in step 1: the other card is then
+ * shown but disabled, with the reason. Only if the country is unknown does
+ * the user choose.
+ */
 export function IdentityStep({ country, attemptsRemaining, onVerified, previousAction }: IdentityStepProps) {
-  // The region follows the saved country. Only if it is unknown does the user choose.
   const [chosenRegion, setChosenRegion] = useState<Region>('nigeria')
   const region: Region = country ? (usesNigeriaIdentity(country) ? 'nigeria' : 'international') : chosenRegion
+  const name = useId()
 
   return (
-    <div className="flex flex-col gap-5">
-      {country ? (
-        <p className="flex items-start gap-2 text-sm text-muted">
-          {region === 'nigeria' ? <ShieldCheck className="size-4 shrink-0 text-primary" aria-hidden="true" /> : <Globe className="size-4 shrink-0 text-primary" aria-hidden="true" />}
-          {region === 'nigeria'
-            ? 'As you live in Nigeria, we verify your identity with your BVN or NIN.'
-            : `As you live in ${country.name}, we verify your identity with a passport or driver's licence.`}
-        </p>
-      ) : (
-        <div className="flex flex-col gap-2">
-          <span className="text-sm font-medium text-label">Where was your ID issued?</span>
-          <Tabs
-            items={[
-              { value: 'nigeria', label: 'Nigeria (BVN or NIN)' },
-              { value: 'international', label: 'Another country' },
-            ]}
-            value={chosenRegion}
-            onChange={setChosenRegion}
-            label="Where was your ID issued?"
-          />
+    <div className="flex flex-col gap-6">
+      <fieldset aria-describedby={country ? `${name}-why` : undefined}>
+        <legend className="sr-only">Verification region</legend>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {([
+            ['nigeria', 'Nigeria Identity', 'BVN + NIN'],
+            ['international', 'International ID', "Passport / Driver's Licence"],
+          ] as const).map(([value, title, detail]) => {
+            const locked = !!country && value !== region
+            return (
+              <label
+                key={value}
+                className={cn(
+                  'relative flex items-center gap-3 rounded-control border px-4 py-3 has-focus-visible:outline-2 has-focus-visible:outline-primary',
+                  region === value ? 'border-ink' : 'border-border',
+                  locked ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
+                )}
+              >
+                <span className="min-w-0 flex-1 text-sm">
+                  <span className="block text-ink">{title}</span>
+                  <span className="block text-muted">{detail}</span>
+                </span>
+                <input
+                  type="radio"
+                  name={name}
+                  value={value}
+                  checked={region === value}
+                  disabled={locked}
+                  onChange={() => setChosenRegion(value)}
+                  className="size-5 shrink-0 accent-ink"
+                />
+              </label>
+            )
+          })}
         </div>
-      )}
+        {country && (
+          <p id={`${name}-why`} className="mt-2 flex items-start gap-2 text-sm text-muted">
+            {region === 'nigeria' ? <ShieldCheck className="size-4 shrink-0 text-primary" aria-hidden="true" /> : <Globe className="size-4 shrink-0 text-primary" aria-hidden="true" />}
+            {region === 'nigeria'
+              ? 'As you live in Nigeria, we verify your identity with your BVN or NIN.'
+              : `As you live in ${country.name}, we verify your identity with a passport or driver's licence.`}
+          </p>
+        )}
+      </fieldset>
 
       {attemptsRemaining !== null && (
         <p className="text-sm text-muted" aria-live="polite">
@@ -62,7 +91,7 @@ export function IdentityStep({ country, attemptsRemaining, onVerified, previousA
       {region === 'nigeria' ? (
         <NigeriaIdForm
           methods={country?.methods.filter((m): m is NigeriaIdMethod => m === 'bvn' || m === 'nin')}
-          submitLabel="Verify identity"
+          submitLabel={(method) => (method === 'nin' ? 'Verify NIN' : 'Verify BVN')}
           secondaryAction={previousAction}
           onSubmit={async (body) => {
             await kycApi.verifyNigeria(body)
@@ -70,11 +99,7 @@ export function IdentityStep({ country, attemptsRemaining, onVerified, previousA
           }}
         />
       ) : (
-        <InternationalIdForm
-          methods={country?.methods}
-          onVerified={onVerified}
-          previousAction={previousAction}
-        />
+        <InternationalIdForm methods={country?.methods} onVerified={onVerified} previousAction={previousAction} />
       )}
     </div>
   )
@@ -180,12 +205,18 @@ function InternationalIdForm({
       {busy && <UploadProgress percent={progress} label={`Uploading your ${docName}`} />}
       {formError && <Alert tone="error">{formError}</Alert>}
 
-      <div className="flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:justify-between">
-        {previousAction ?? <span />}
-        <Button type="submit" size="lg" loading={busy}>
-          {busy ? 'Verifying…' : 'Submit document'}
+      {previousAction ? (
+        <div className="flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:justify-between">
+          {previousAction}
+          <Button type="submit" size="lg" loading={busy}>
+            {busy ? 'Verifying…' : 'Submit for verification'}
+          </Button>
+        </div>
+      ) : (
+        <Button type="submit" size="lg" fullWidth loading={busy} className="mt-4">
+          {busy ? 'Verifying…' : 'Submit for verification'}
         </Button>
-      </div>
+      )}
     </form>
   )
 }
