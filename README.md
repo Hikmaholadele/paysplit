@@ -50,6 +50,7 @@ Vite exposes only variables prefixed with `VITE_` to the browser, and their valu
 | Variable | Required | Purpose | Example |
 |---|---|---|---|
 | `VITE_API_BASE_URL` | Yes | Backend origin, **without** a trailing slash and **without** `/api/v1` (the app adds the prefix). | `https://api.example.com` |
+| `VITE_KYC_DEMO` | No | `true` turns on the simulated KYC demo at `/demo/kyc`, in `npm run dev` only. Production builds ignore it. See [KYC demo mode](#kyc-demo-mode). | `true` |
 
 - `.env.example` is the only committed env file. It points at the provided development backend. `.env`, `.env.local` and every other `.env.*` file are git-ignored.
 - `npm run build` **fails** if `VITE_API_BASE_URL` is missing or is not an absolute `http(s)` URL (checked in `vite.config.ts`). This stops a broken build from being deployed.
@@ -114,6 +115,53 @@ BASE_URL=http://localhost:4173 node tests/e2e/run-all.cjs full-app-sweep   # aga
 Suites: `auth`, `kyc-onboarding`, `dashboard`, `wallets`, `beneficiaries`, `split-rules`, `transactions`, `settings-notifications` and `full-app-sweep`. The sweep covers every route at 1440 px and 375 px, route guards, keyboard navigation, axe-core WCAG 2.2 AA checks, horizontal overflow, Lagos dates and kobo formatting. Screenshots go to `tests/e2e/screenshots/` (git-ignored).
 
 > **These are mocked tests.** Every request to `${VITE_API_BASE_URL}/api/v1/**` is answered by `page.route` with sample data, so the dev server must use the same `VITE_API_BASE_URL` the suites expect (the default from `.env.example`, or set the variable for both). They prove UI behaviour, validation, request shapes and error handling against the documented contract. They **do not** prove live integration. There is no live integration test suite. Verify against the real backend manually, using a test account (see `docs/DEMO.md`).
+
+## KYC demo mode
+
+A **simulated** walkthrough of the KYC journey (profile, identity, liveness, completion) for recording a demo. It exists because the development API offers no sandbox or test identities, so genuine KYC cannot be completed without a real identity.
+
+**It is not identity verification.** Nothing is checked, nothing is sent to the PaySplit API or Dojah, and no account becomes verified.
+
+How to run it locally:
+
+```bash
+echo "VITE_KYC_DEMO=true" >> .env.local   # alongside VITE_API_BASE_URL
+npm run dev
+# open http://localhost:5173/demo/kyc
+```
+
+To turn it off, remove the line, or set it to anything other than `true`, and restart `npm run dev`.
+
+Use the **Demo outcome** menu to play a run where every step succeeds, where identity fails once with a name mismatch, or where the selfie fails once with no face found. The full happy path takes about a minute.
+
+Safeguards:
+
+- **Off by default, and never in a build.** The route only exists when the dev server runs with `VITE_KYC_DEMO=true`. `import.meta.env.DEV` is false in every `vite build`, so production bundles contain no demo code even if the flag is set on the host.
+- **Isolated.**
+  - The page lives in `src/features/kycDemo/` and is mounted outside the auth provider.
+  - It never imports the API client, the real KYC service, auth or token storage. State is held in React memory only.
+- **Fictional data, read-only.** The data is "Ada Demo", a fictional phone number and an all-zero NIN or BVN. Real identity numbers cannot be typed in, and the camera is never opened.
+- **Labelled throughout.**
+  - A fixed "DEMO MODE" banner appears on every screen, and "Simulated" tags appear on each step.
+  - The last screen says the real account is not verified.
+- **Cannot unlock anything.** Real KYC status still comes only from `GET /kyc/status`, and the backend enforces `KYC_REQUIRED` on money actions.
+
+`tests/e2e/kyc-demo.cjs` proves these safeguards. It needs a second dev server with the flag:
+
+```bash
+npm run dev                                       # terminal 1, port 5173, flag off
+VITE_KYC_DEMO=true npm run dev -- --port 5174     # terminal 2, port 5174, flag on
+node tests/e2e/kyc-demo.cjs                       # terminal 3
+```
+
+It checks the following:
+
+- No request reaches the API, and nothing is stored, during any demo run.
+- The demo's import graph excludes the API, auth and token code.
+- The real KYC, auth and API files are unchanged.
+- Both production builds, with and without the flag, contain no demo code.
+- `/demo/kyc` doesn't exist without the flag.
+- After the demo, the real app in the same browser still shows KYC not started and keeps moving money locked.
 
 ## Deployment (Vercel)
 
